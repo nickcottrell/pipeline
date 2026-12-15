@@ -55,18 +55,54 @@
 
     // ---- Substrate load -----------------------------------------------------
 
-    function loadSubstrate() {
+    // ---- cue-vault pairing (LIVE substrate over the wire) -------------------
+    // Paired to a cue-vault node -> GET <node>/substrate (the real state, pushed there by the sandbox).
+    // Unpaired or node unreachable -> fall back to the demo fixture. Same dual-mode as the sandbox itself.
+    // Pair from the console:  cuePair('BPG7', 'http://localhost:8200')   (code from the node TUI)
+    var NODE_URL = (localStorage.getItem('cue-node') || 'http://localhost:8200').replace(/\/+$/, '');
+    function cueToken() { return localStorage.getItem('cue-token') || ''; }
+    function cuePair(code, nodeUrl) {
+        if (nodeUrl) { NODE_URL = nodeUrl.replace(/\/+$/, ''); localStorage.setItem('cue-node', NODE_URL); }
+        return fetch(NODE_URL + '/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: String(code || '').trim() }) })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (d && d.token) { localStorage.setItem('cue-token', d.token); console.log('[cue] paired -> live substrate (reload to see it)'); return true; }
+                console.warn('[cue] pair failed', d); return false;
+            });
+    }
+    function cueUnpair() { localStorage.removeItem('cue-token'); console.log('[cue] unpaired -> demo fixture'); }
+    window.cuePair = cuePair; window.cueUnpair = cueUnpair;
+
+    function loadFixture() {
         return fetch(SUBSTRATE_URL)
             .then(function (r) {
                 if (!r.ok) throw new Error('substrate fetch failed: ' + r.status);
                 return r.json();
             })
             .then(function (data) {
-                // Re-anchor the synthetic week to today so dates never read stale.
+                // Re-anchor the synthetic week to today so the fixture never reads stale.
                 if (window.reanchorSubstrate) data = window.reanchorSubstrate(data);
                 state.substrate = data;
                 return data;
             });
+    }
+
+    function loadSubstrate() {
+        // LIVE first when paired; the node's substrate carries REAL dates, so it is NOT re-anchored.
+        if (cueToken()) {
+            return fetch(NODE_URL + '/substrate', { headers: { 'Authorization': 'Bearer ' + cueToken() } })
+                .then(function (r) {
+                    if (r.status === 401) { cueUnpair(); throw new Error('reauth'); }
+                    if (!r.ok) throw new Error('substrate ' + r.status);
+                    return r.json();
+                })
+                .then(function (data) {
+                    if (data && (data.youre_holding || data.bands)) { state.substrate = data; return data; }
+                    throw new Error('empty substrate (push one from the sandbox first)');
+                })
+                .catch(function (e) { console.warn('[cue] live substrate unavailable, using fixture:', e.message); return loadFixture(); });
+        }
+        return loadFixture();
     }
 
     // ---- Helpers ------------------------------------------------------------
