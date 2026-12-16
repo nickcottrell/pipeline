@@ -295,6 +295,8 @@
             color: var(--text-secondary, #9aa);
         }
         .pipeline-vpool__when { flex-shrink: 0; }
+        .pipeline-layout__source { display: block; margin-top: 0.4rem; opacity: 0.85; }
+        .pipeline-layout__source a { color: inherit; text-decoration: underline; }
         .pipeline-lanes__grid {
             display: grid;
             grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -620,6 +622,11 @@
 
     <footer class="pipeline-layout__footer p-md text-center">
         <small class="text-secondary font-sm" data-window-meta></small>
+        <small class="pipeline-layout__source text-tertiary font-sm">
+            open source &middot;
+            <a href="https://github.com/nickcottrell/pipeline" rel="noopener" target="_blank">github.com/nickcottrell/pipeline</a>
+            &mdash; this is a sample board; pair it to plug in your own data.
+        </small>
     </footer>
 
     <!-- Substrate / display toggle dock. Lifted from layout.html. -->
