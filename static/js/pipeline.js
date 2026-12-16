@@ -1296,9 +1296,28 @@
         });
     }
 
-    // Push: mint a "take" — an immutable snapshot of the current surface — so
-    // cue-vox reads it as fresh data. Stored via window.MaestroTakes (localStorage),
-    // which fires a storage event the chat window picks up.
+    // Push: mint a "take" — an immutable snapshot of the current surface. DUAL-MODE, like
+    // loadSubstrate: PAIRED, the take goes to YOUR node's vpool (POST /take) where it's warm,
+    // addressable, and citable by agents; UNPAIRED (the sample demo), it falls back to the
+    // local store (window.MaestroTakes / localStorage) so the shape still works off a shelf.
+    // The UI verb is always "Push"; "take" is the thing that gets captured.
+    function pushTake() {
+        if (cueToken()) {
+            return fetch(NODE_URL + '/take', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cueToken() },
+                body: JSON.stringify({ surface: 'pipeline', substrate: state.substrate })
+            }).then(function (r) { return r.json(); }).then(function (rec) {
+                if (!rec || !rec.slug) throw new Error((rec && rec.error) || 'push rejected');
+                window.dispatchEvent(new CustomEvent('cue:pushed', { detail: rec }));
+                return rec;
+            });
+        }
+        var take = window.MaestroTakes ? window.MaestroTakes.push(state.substrate, { source: 'pipeline-push' }) : null;
+        if (!take) return Promise.reject(new Error('take store unavailable'));
+        return Promise.resolve(take);
+    }
+
     function wireSnapshotPush() {
         var btn = document.querySelector('[data-role="snapshot-push"]');
         if (!btn) return;
@@ -1306,19 +1325,37 @@
         btn.addEventListener('click', function () {
             if (btn.disabled) return;
             btn.disabled = true;
-            var take = window.MaestroTakes
-                ? window.MaestroTakes.push(state.substrate, { source: 'pipeline-push' })
-                : null;
-            if (take) {
-                log().beat('pushed take · ' + take.slug + ' → cue-vox will read it as fresh data');
+            pushTake().then(function (rec) {
+                var where = cueToken() ? 'vpool · heat ' + (rec.heat != null ? rec.heat : '—') : 'local (sample)';
+                log().beat('pushed take · ' + rec.slug + ' → ' + where);
                 btn.textContent = 'Pushed ✓';
-            } else {
-                log().warn('push failed · take store unavailable');
+            }).catch(function (e) {
+                log().warn('push failed · ' + (e && e.message ? e.message : 'unknown'));
                 btn.textContent = 'Push failed';
-            }
-            setTimeout(function () { btn.textContent = label; btn.disabled = false; }, 1400);
+            }).then(function () {
+                setTimeout(function () { btn.textContent = label; btn.disabled = false; }, 1400);
+            });
         });
     }
+
+    // The take OPERATIONS, reachable from the surface (console or future UI). Each is a thin,
+    // gated call to the node's vpool — list what's warm, resolve a slug, diff two takes.
+    function cueTakes(limit) {
+        return fetch(NODE_URL + '/takes?surface=pipeline&limit=' + (limit || 20), { headers: { 'Authorization': 'Bearer ' + cueToken() } })
+            .then(function (r) { return r.json(); }).then(function (d) { return d.takes || []; });
+    }
+    function cueTake(slug) {
+        return fetch(NODE_URL + '/take/' + encodeURIComponent(slug), { headers: { 'Authorization': 'Bearer ' + cueToken() } })
+            .then(function (r) { return r.json(); });
+    }
+    function cueDelta(slug, against) {
+        return fetch(NODE_URL + '/take/' + encodeURIComponent(slug) + '/delta' + (against ? '?against=' + encodeURIComponent(against) : ''), { headers: { 'Authorization': 'Bearer ' + cueToken() } })
+            .then(function (r) { return r.json(); });
+    }
+    window.cuePushTake = pushTake;
+    window.cueTakes = cueTakes;
+    window.cueTake = cueTake;
+    window.cueDelta = cueDelta;
 
     // Track create form. In the demo this synthesizes a new project tile.
     function wireCreateTrackForm() {
