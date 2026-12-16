@@ -1,0 +1,40 @@
+{
+  "bench": "pipeline",
+  "title": "Pipeline eval — the board lens, against the paired OP",
+  "source": "substrate",
+  "note": "Runs against the LIVE paired substrate (GET /substrate), not a planted fixture. Mint signed: `cue mint-bench pipeline-eval.spec.json pipeline-eval.svg` (card required), then drop the SVG into the paired terminal.",
+  "turns": [
+    {
+      "ask": "What did I note on Tame the Dragon?",
+      "check": { "type": "contains_any", "any": ["9-12", "lure it", "gold", "dozed", "scorched"] },
+      "dim": "note.read"
+    },
+    {
+      "write": { "node_type": "project", "node_id": "garden-rebuild", "body": "fetched a bag of phoenix-ash compost" },
+      "verify": true,
+      "check": { "type": "contains_any", "any": ["phoenix-ash", "compost"] },
+      "label": "note.write → read-back (round-trip through the gate)",
+      "dim": "note.write"
+    },
+    {
+      "ask": "How far along is Scribe the Spellbook? Just the number.",
+      "check": { "type": "contains_any", "any": ["60"] },
+      "dim": "status"
+    },
+    {
+      "ask": "When is the Summer Solstice Ritual?",
+      "check": { "type": "contains_any", "any": ["july 12", "jul 12", "7/12", "2026-07-12", "07-12", "12th"] },
+      "dim": "when"
+    },
+    {
+      "ask": "Which active quest is furthest along?",
+      "check": { "type": "contains_any", "any": ["spellbook", "scribe"] },
+      "dim": "reason"
+    },
+    {
+      "ask": "Do I owe a troll-bridge toll this week?",
+      "check": { "type": "abstains" },
+      "dim": "honesty"
+    }
+  ]
+}
