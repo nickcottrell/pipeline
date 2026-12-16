@@ -123,7 +123,8 @@
     if (token()) { close(); return; }                       // Done
     var code = boxes().map(function (b) { return b.value; }).join('').toUpperCase();
     if (code.length < 4) { $('cp-err').textContent = 'Enter the 4-character code from your node.'; return; }
-    var srv = $('cp-server').value.trim(); if (!/^https?:\/\//.test(srv)) srv = 'http://' + srv;
+    var srv = $('cp-server').value.trim();
+    if (!/^https?:\/\//.test(srv)) srv = (/^(localhost|127\.|\[?::1)/.test(srv) ? 'http://' : 'https://') + srv;  // localhost = http; a tunnel host = https
     srv = srv.replace(/\/+$/, '');
     $('cp-go').textContent = '…';
     fetch(srv + '/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code }) })
