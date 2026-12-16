@@ -1538,5 +1538,13 @@
                     main.appendChild(msg);
                 }
             });
+
+        // MAGIC: pairing flips the surface IN PLACE (no reload) -- sample becomes yours, live, right there.
+        // And while paired, the surface runs SIMULTANEOUSLY with the engine: re-poll the live substrate and
+        // re-render, so the dashboard breathes with your real ops as they move.
+        function resync() { return loadSubstrate().then(function () { renderAll(); }).catch(function () {}); }
+        window.addEventListener('cue:paired', resync);
+        window.addEventListener('cue:unpaired', resync);
+        setInterval(function () { if (localStorage.getItem('cue-token')) resync(); }, 20000);
     });
 })();

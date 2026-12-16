@@ -131,7 +131,8 @@
       .then(function (d) {
         if (d && d.token) {
           localStorage.setItem(LS_TOKEN, d.token); localStorage.setItem(LS_NODE, srv); localStorage.setItem(LS_CODE, code);
-          location.reload();                                  // flip to live data
+          renderPill(); close();
+          window.dispatchEvent(new Event('cue:paired'));      // the op re-renders LIVE, in place -- no reload (the magic)
         } else {
           $('cp-go').textContent = '🔗 Connect';
           $('cp-err').textContent = (d && d.error) || 'Pairing failed — the code may be spent. Re-pair on your node for a fresh one.';
@@ -139,7 +140,7 @@
       })
       .catch(function () { $('cp-go').textContent = '🔗 Connect'; $('cp-err').textContent = 'Can’t reach your node. Is it running at ' + srv + '?'; });
   }
-  function unpair() { localStorage.removeItem(LS_TOKEN); location.reload(); }
+  function unpair() { localStorage.removeItem(LS_TOKEN); renderPill(); close(); window.dispatchEvent(new Event('cue:unpaired')); }
 
   pill.addEventListener('click', open);
   $('cp-go').addEventListener('click', connect);
