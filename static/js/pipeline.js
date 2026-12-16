@@ -921,6 +921,7 @@
                     }
                     log().info('slider · ' + tag + ' · ' + track.completion + '% → ' + percent + '%');
                     track.completion = percent;
+                    cueEngine('POST', '/api/tracks/' + encodeURIComponent(tag) + '/completion', { percent: percent });
                     // Refresh the semantic-only annotation so backstage shows the new value.
                     var li = slider.closest('.pipeline-track');
                     if (li) {
@@ -975,6 +976,7 @@
                 if (track) track.name = next;
                 nameEl.textContent = next;
                 li.setAttribute('data-track-name', next);
+                cueEngine('POST', '/api/tracks/' + encodeURIComponent(tag) + '/rename', { name: next });
                 delete nameEl.dataset.editing;
                 delete nameEl.dataset.savedHtml;
             }
@@ -983,6 +985,40 @@
                 else if (kev.key === 'Escape') { kev.preventDefault(); finish(false); }
             });
             input.addEventListener('blur', function () { finish(true); });
+        });
+    }
+
+    // Mute / delete for tracks + routines (these buttons render but were never wired). Local: drop the row
+    // from the active substrate + re-render. Paired: replay the engine's own mute/delete, then resync. Mute
+    // drops a track from the ACTIVE list (it moves to muted); delete removes it outright.
+    function wireTrackActions() {
+        document.body.addEventListener('click', function (ev) {
+            var mute = ev.target.closest('[data-track-mute]');
+            var del = ev.target.closest('[data-track-delete]');
+            if (!mute && !del) return;
+            var li = (mute || del).closest('.pipeline-track');
+            var tag = li && li.getAttribute('data-track-tag');
+            if (!tag) return;
+            ev.preventDefault();
+            cueEngine('POST', '/api/tracks/' + encodeURIComponent(tag) + (del ? '/delete' : '/mute'));
+            if (state.substrate && state.substrate.projects)
+                state.substrate.projects = state.substrate.projects.filter(function (p) { return p.tag !== tag; });
+            renderAll(); renderVpool();
+        });
+    }
+    function wireRoutineActions() {
+        document.body.addEventListener('click', function (ev) {
+            var mute = ev.target.closest('[data-routine-mute]');
+            var del = ev.target.closest('[data-routine-delete]');
+            if (!mute && !del) return;
+            var li = (mute || del).closest('[data-routine-id]');
+            var id = li && li.getAttribute('data-routine-id');
+            if (!id) return;
+            ev.preventDefault();
+            cueEngine(del ? 'DELETE' : 'POST', '/api/routines/' + encodeURIComponent(id) + (del ? '' : '/mute'));
+            if (state.substrate && state.substrate.routines)
+                state.substrate.routines = state.substrate.routines.filter(function (r) { return r.id !== id; });
+            renderAll(); renderVpool();
         });
     }
 
@@ -1010,6 +1046,7 @@
             if (!li) return;
             var noteId = li.getAttribute('data-note-id');
             removeNoteFromSubstrate(nodeType, nodeId, noteId);
+            cueEngine('DELETE', '/api/notes/' + encodeURIComponent(noteId));
             li.remove();
             bumpNoteCount(panel, -1);
         });
@@ -1031,6 +1068,7 @@
                 updated_at: nowISO()
             };
             appendNoteToSubstrate(note);
+            cueEngine('POST', '/api/notes', { node_type: nodeType, node_id: nodeId, author: 'user', body: body });
             list.appendChild(renderNote(note));
             bodyField.value = '';
             bumpNoteCount(panel, 1);
@@ -1239,6 +1277,8 @@
             if (byId[ids[k]]) reordered.push(byId[ids[k]]);
         }
         s[cfg.collection] = reordered.concat(hidden);
+        if (cfg.idAttribute === 'data-routine-id') cueEngine('POST', '/api/routines/reorder', { ids: ids });
+        else cueEngine('POST', '/api/tracks/reorder', { tags: ids });
     }
 
     // Routine dots (PATCH /api/routines/<id>/entries/<date>) -> mutate substrate.
@@ -1258,6 +1298,7 @@
     }
 
     function persistRoutineState(routineId, date, nextState) {
+        cueEngine('PATCH', '/api/routines/' + encodeURIComponent(routineId) + '/entries/' + date, { state: nextState || null });
         var r = findRoutine(routineId);
         if (!r || !r.days) return;
         for (var i = 0; i < r.days.length; i++) {
@@ -1393,6 +1434,30 @@
     }
     window.cueRenderVpool = renderVpool;
 
+    // WRITE-BACK: route a surface mutation through the gate to the local runtime (POST /engine envelope,
+    // which the gate replays against the engine's own /api/*). Guarded by pairing: UNPAIRED this is a no-op
+    // and the demo stays local-only; PAIRED it persists to the engine, the source of truth, then resyncs.
+    // Fire-and-resync: the local optimistic update is instant feedback, the engine reconciles ~1.2s later.
+    function cueEngine(method, path, body) {
+        if (!cueToken()) return Promise.resolve(null);
+        return fetch(NODE_URL + '/engine', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cueToken() },
+            body: JSON.stringify({ method: method, path: path, body: body || null })
+        }).then(function (r) { return r.ok ? r.json().catch(function () { return {}; }) : null; })
+          .then(function (out) { resyncSoon(); return out; })
+          .catch(function () { return null; });
+    }
+    var _resyncT = null;
+    function resyncSoon() {
+        if (!cueToken()) return;
+        clearTimeout(_resyncT);
+        _resyncT = setTimeout(function () {
+            loadSubstrate().then(function () { renderAll(); renderVpool(); }).catch(function () {});
+        }, 1200);
+    }
+    window.cueEngine = cueEngine;
+
     // Track create form. In the demo this synthesizes a new project tile.
     function wireCreateTrackForm() {
         var form = document.querySelector('[data-create-track-form]');
@@ -1424,6 +1489,8 @@
         var s = state.substrate;
         if (!s) return;
         s.projects = s.projects || [];
+        // Paired: the engine mints the track (its tag/hue/dates are authoritative); resync shows the real one.
+        if (cueToken()) { cueEngine('POST', '/api/tracks', { name: name }); return; }
         var tag = slugify(name) || 'project-' + Date.now();
         // Ensure tag uniqueness across the substrate.
         var existing = findProject(tag);
@@ -1470,6 +1537,8 @@
         var s = state.substrate;
         if (!s) return;
         s.routines = s.routines || [];
+        // Paired: the engine mints the routine (id/week scaffold authoritative); resync shows the real one.
+        if (cueToken()) { cueEngine('POST', '/api/routines', { name: name }); return; }
         var id = newHexId(12);
         var days = [];
         if (s.today) {
@@ -1583,6 +1652,8 @@
         wireStarToggles();
         wireSnapshotPush();
         wireTrackEdit();
+        wireTrackActions();
+        wireRoutineActions();
         wireReorder();
         wireRoutineDots();
         wireRoutineSelects();
