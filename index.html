@@ -266,6 +266,31 @@
             margin-top: 0.75rem;
             clear: both;
         }
+        .pipeline-vpool__header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+        .pipeline-vpool__list {
+            list-style: none;
+            margin: 0.5rem 0 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        .pipeline-vpool__item {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.3rem 0;
+            border-bottom: 1px solid var(--color-border, rgba(0,0,0,0.06));
+        }
+        .pipeline-vpool__item:last-child { border-bottom: 0; }
+        .pipeline-vpool__note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pipeline-vpool__when { flex-shrink: 0; }
         .pipeline-lanes__grid {
             display: grid;
             grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -419,6 +444,19 @@
                             title="Snapshot the full surface (projects, routines, sliders) so cue-vox sees the same picture">Push</button>
                 </div>
             </div>
+        </section>
+
+        <!-- V-Pool: your recent pushes, live from the paired node (GET /takes). Hidden until paired --
+             it's YOUR data, so it only appears, and feels active, when the card's in and the loop's closed. -->
+        <section class="card mb-md pipeline-vpool" aria-label="V-Pool — recent pushes" data-vpool hidden>
+            <div class="card__header pipeline-vpool__header">
+                <h2 class="card__title font-sm text-tertiary">V-Pool</h2>
+                <span class="pipeline-vpool__status font-xs text-tertiary" data-vpool-status aria-live="polite"></span>
+            </div>
+            <ul class="pipeline-vpool__list" data-vpool-list></ul>
+            <p class="pipeline-vpool__empty font-sm text-tertiary" data-vpool-empty hidden>
+                No pushes yet. Hit <strong>Push</strong> to drop a take into your Keep.
+            </p>
         </section>
 
         <!-- Active tracks. Populated from substrate.projects (muted=false). -->
@@ -594,7 +632,7 @@
     <script src="./static/js/takes.js?v=v0.6.9" defer></script>
     <!-- Re-anchors the synthetic week to today; defer keeps it before pipeline.js. -->
     <script src="./static/js/substrate-date.js?v=v0.6.9" defer></script>
-    <script src="./static/js/pipeline.js?v=v0.6.12" defer></script>
+    <script src="./static/js/pipeline.js?v=v0.6.13" defer></script>
     <script src="./static/js/cue-pair.js?v=v0.6.11" defer></script>
 </body>
 </html>

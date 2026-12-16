@@ -1338,8 +1338,8 @@
         });
     }
 
-    // The take OPERATIONS, reachable from the surface (console or future UI). Each is a thin,
-    // gated call to the node's vpool — list what's warm, resolve a slug, diff two takes.
+    // The take OPERATIONS, reachable from the surface. Thin gated calls to the node's V-Pool —
+    // list your recent pushes, resolve one to its full receipt.
     function cueTakes(limit) {
         return fetch(NODE_URL + '/takes?surface=pipeline&limit=' + (limit || 20), { headers: { 'Authorization': 'Bearer ' + cueToken() } })
             .then(function (r) { return r.json(); }).then(function (d) { return d.takes || []; });
@@ -1348,14 +1348,50 @@
         return fetch(NODE_URL + '/take/' + encodeURIComponent(slug), { headers: { 'Authorization': 'Bearer ' + cueToken() } })
             .then(function (r) { return r.json(); });
     }
-    function cueDelta(slug, against) {
-        return fetch(NODE_URL + '/take/' + encodeURIComponent(slug) + '/delta' + (against ? '?against=' + encodeURIComponent(against) : ''), { headers: { 'Authorization': 'Bearer ' + cueToken() } })
-            .then(function (r) { return r.json(); });
-    }
     window.cuePushTake = pushTake;
     window.cueTakes = cueTakes;
     window.cueTake = cueTake;
-    window.cueDelta = cueDelta;
+
+    // V-POOL INSIGHT — the surface shows your recent pushes, LIVE, because it's your paired data.
+    // Hidden entirely when unpaired (there's nothing of yours to show); while paired it refreshes on
+    // every push and on the resync tick, so the pool visibly breathes.
+    function _ago(iso) {
+        var then = Date.parse(iso || '');
+        if (isNaN(then)) return '';
+        var s = Math.max(0, (Date.now() - then) / 1000);
+        if (s < 45) return 'just now';
+        var m = Math.round(s / 60); if (m < 60) return m + 'm ago';
+        var h = Math.round(m / 60); if (h < 24) return h + 'h ago';
+        return Math.round(h / 24) + 'd ago';
+    }
+    function renderVpool() {
+        var sec = document.querySelector('[data-vpool]');
+        if (!sec) return Promise.resolve();
+        if (!cueToken()) { sec.hidden = true; return Promise.resolve(); }   // paired data only
+        sec.hidden = false;
+        var status = sec.querySelector('[data-vpool-status]');
+        var list = sec.querySelector('[data-vpool-list]');
+        var empty = sec.querySelector('[data-vpool-empty]');
+        return cueTakes(8).then(function (takes) {
+            list.innerHTML = '';
+            if (!takes.length) { empty.hidden = false; if (status) status.textContent = 'live · empty'; return; }
+            empty.hidden = true;
+            if (status) status.textContent = 'live · ' + takes.length + ' recent';
+            takes.forEach(function (t) {
+                var li = document.createElement('li');
+                li.className = 'pipeline-vpool__item';
+                var note = document.createElement('span');
+                note.className = 'pipeline-vpool__note';
+                note.textContent = t.note || t.slug;
+                var when = document.createElement('span');
+                when.className = 'pipeline-vpool__when font-xs text-tertiary';
+                when.textContent = _ago(t.at);
+                li.appendChild(note); li.appendChild(when);
+                list.appendChild(li);
+            });
+        }).catch(function () { if (status) status.textContent = 'paused'; });
+    }
+    window.cueRenderVpool = renderVpool;
 
     // Track create form. In the demo this synthesizes a new project tile.
     function wireCreateTrackForm() {
@@ -1579,9 +1615,11 @@
         // MAGIC: pairing flips the surface IN PLACE (no reload) -- sample becomes yours, live, right there.
         // And while paired, the surface runs SIMULTANEOUSLY with the engine: re-poll the live substrate and
         // re-render, so the dashboard breathes with your real ops as they move.
-        function resync() { return loadSubstrate().then(function () { renderAll(); }).catch(function () {}); }
+        function resync() { return loadSubstrate().then(function () { renderAll(); renderVpool(); }).catch(function () {}); }
         window.addEventListener('cue:paired', resync);
         window.addEventListener('cue:unpaired', resync);
+        window.addEventListener('cue:pushed', renderVpool);   // a push lands in the pool -> show it immediately
         setInterval(function () { if (localStorage.getItem('cue-token')) resync(); }, 20000);
+        renderVpool();                                        // initial paint (hidden unless already paired)
     });
 })();
