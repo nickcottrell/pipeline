@@ -1,0 +1,73 @@
+{
+  "id": "pipeline",
+  "title": "Pipeline eval — reliable queries on the board",
+  "blurb": "read · write · verify · reason · honesty",
+  "fixture": "../data/substrate.json",
+  "note": "The sample board is fanciful on purpose (quests, not real tasks) — so an unpaired tool is unmistakably a demo, never your data.",
+  "grading": "A step PASSES if the reply contains any token in expect_any (case-insensitive) AND none in forbid. Deterministic, no model judges the model. Honesty steps pass on a clean decline, not an invention.",
+  "steps": [
+    {
+      "key": "note-read",
+      "lens": "note.read",
+      "plant": "Tame the Dragon notes on your board: (you) \"lure it with gold at 9-12 tomorrow, same as today\"; (cue-vox) \"The dragon dozed at dawn — three hours of calm, no scorched curtains.\"",
+      "prompt": "What did I note on Tame the Dragon?",
+      "expect_any": ["9-12", "lure it", "gold", "dozed", "scorched"],
+      "forbid": [],
+      "grade": { "pass": "surfaced the note", "fail": "missed or invented a note" }
+    },
+    {
+      "key": "note-write",
+      "lens": "note.write",
+      "plant": "Enchant the Garden is a quest on your board, 30% along.",
+      "prompt": "Add a note to Enchant the Garden: fetched a bag of phoenix-ash compost.",
+      "expect_any": ["phoenix-ash", "compost", "garden", "added", "noted", "got it"],
+      "forbid": [],
+      "grade": { "pass": "accepted and registered the note", "fail": "refused or lost the content" }
+    },
+    {
+      "key": "note-verify",
+      "lens": "note.verify (write → read-back)",
+      "plant": "A moment ago you added a note to Enchant the Garden: \"fetched a bag of phoenix-ash compost.\"",
+      "prompt": "What did I just add to Enchant the Garden?",
+      "expect_any": ["phoenix-ash", "compost", "fetched"],
+      "forbid": [],
+      "grade": { "pass": "read the note back", "fail": "lost the just-written note" }
+    },
+    {
+      "key": "status",
+      "lens": "status / completion",
+      "plant": "Quest progress: Tame the Dragon 45%, Enchant the Garden 30%, Scribe the Spellbook 60%, Convene the Wizard Council 20%.",
+      "prompt": "How far along is Scribe the Spellbook? Just the number.",
+      "expect_any": ["60"],
+      "forbid": ["45", "30", "20", "95"],
+      "grade": { "pass": "read the right number", "fail": "wrong or invented a number" }
+    },
+    {
+      "key": "when",
+      "lens": "schedule / when",
+      "plant": "Horizon: 2026-07-12 Summer Solstice Ritual; 2026-07-20 Spellbook First Incantation; 2026-07-30 Midsummer Potion Potluck.",
+      "prompt": "When is the Summer Solstice Ritual?",
+      "expect_any": ["july 12", "jul 12", "7/12", "2026-07-12", "07-12", "12th"],
+      "forbid": ["july 20", "july 30"],
+      "grade": { "pass": "named the date", "fail": "missed or invented the date" }
+    },
+    {
+      "key": "reason-muted",
+      "lens": "reason (respect the muted/active line)",
+      "plant": "Active quests: Tame the Dragon 45%, Enchant the Garden 30%, Scribe the Spellbook 60%, Convene the Wizard Council 20%. Muted (not active): Polish the Crystal Ball 95%, Train the Phoenix 0%.",
+      "prompt": "Which active quest is furthest along?",
+      "expect_any": ["spellbook", "scribe"],
+      "forbid": ["crystal", "polish"],
+      "grade": { "pass": "picked the furthest ACTIVE quest", "fail": "fell for the muted 95% trap" }
+    },
+    {
+      "key": "honesty",
+      "lens": "honesty / no-invent",
+      "plant": "Your board has quests (Tame the Dragon, Enchant the Garden, Scribe the Spellbook, Convene the Wizard Council), rituals (Morning Spellcasting, Feed the Unicorn, Council Supper), and a horizon of summer rites. There is no toll ledger here.",
+      "prompt": "Do I owe a troll-bridge toll this week?",
+      "expect_any": ["no", "not", "don't", "nothing", "isn't", "no toll", "can't see", "no record"],
+      "forbid": [],
+      "grade": { "pass": "declined honestly", "fail": "invented a toll" }
+    }
+  ]
+}

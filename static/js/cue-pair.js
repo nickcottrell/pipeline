@@ -127,7 +127,11 @@
     if (!/^https?:\/\//.test(srv)) srv = (/^(localhost|127\.|\[?::1)/.test(srv) ? 'http://' : 'https://') + srv;  // localhost = http; a tunnel host = https
     srv = srv.replace(/\/+$/, '');
     $('cp-go').textContent = '…';
-    fetch(srv + '/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code }) })
+    // Declare this surface's APP identity at pair, so the node's cap records WHICH tool connected.
+    // The terminal reads that back as a named session and lights the matching connector. Generic:
+    // each host sets window.CUE_APP (Pipeline sets "pipeline"); default to the hostname.
+    var app = (window.CUE_APP || location.hostname || 'surface');
+    fetch(srv + '/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code, name: app }) })
       .then(function (r) { return r.json().catch(function () { return {}; }); })
       .then(function (d) {
         if (d && d.token) {
