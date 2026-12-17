@@ -191,26 +191,6 @@
         }
     }
 
-    function renderWhatMoved() {
-        var s = state.substrate;
-        var section = document.querySelector('[data-what-moved]');
-        var list = document.querySelector('[data-what-moved-list]');
-        if (!section || !list) return;
-        var items = (s && s.what_moved) || [];
-        if (items.length === 0) {
-            section.hidden = true;
-            return;
-        }
-        section.hidden = false;
-        list.innerHTML = '';
-        for (var i = 0; i < items.length; i++) {
-            var li = document.createElement('li');
-            li.className = 'pipeline-moved__item';
-            li.textContent = items[i];
-            list.appendChild(li);
-        }
-    }
-
     function renderActiveTracks() {
         var s = state.substrate;
         var list = document.querySelector('[data-active-tracks-list]');
@@ -885,7 +865,6 @@
 
     function renderAll() {
         renderTodayHeader();
-        renderWhatMoved();
         renderActiveTracks();
         renderRoutines();
         renderMutedRoutines();

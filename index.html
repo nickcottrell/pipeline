@@ -9,7 +9,7 @@
          revalidated). Keep in step with index.html; bump on every deploy.
          Read it in the console with  MAESTRO_JS.version -->
     <script>
-      window.MAESTRO_JS = { version: "v0.6.18", built: "2026-12-16", view: "pipeline" };
+      window.MAESTRO_JS = { version: "v0.6.19", built: "2026-12-16", view: "pipeline" };
       console.log(
         "%c maestro-js " + window.MAESTRO_JS.version +
         " %c pipeline · " + window.MAESTRO_JS.built + " ",
@@ -32,7 +32,7 @@
     <script src="./static/js/spectra-theme-loader.js?v=v0.6.9"></script>
 
     <!-- Pipeline layout-only CSS: positioning + substrate-hide rules. -->
-    <link id="pipelineStyle" rel="stylesheet" href="./static/css/pipeline.css?v=v0.6.9">
+    <link id="pipelineStyle" rel="stylesheet" href="./static/css/pipeline.css?v=v0.6.19">
 
     <!-- Substrate mode CSS, lifted verbatim from the live layout.html so
          the substrate-toggle on the dock keeps working in the demo. -->
@@ -397,12 +397,6 @@
 <body>
     <main class="pipeline-layout__main">
 
-        <!-- What moved (substrate "what_moved" array). Hidden when empty. -->
-        <section class="pipeline-moved mb-md" aria-label="What moved since last view" data-what-moved hidden>
-            <span class="pipeline-moved__label">What moved</span>
-            <ul class="pipeline-moved__list" data-what-moved-list></ul>
-        </section>
-
         <!-- Today / Window summary. Substrate: today_label, ambient, weather_today. -->
         <section class="card mb-lg pipeline-today" aria-label="Window summary"
                  data-star-id="section::today" data-star="on">
@@ -649,7 +643,7 @@
     <script src="./static/js/takes.js?v=v0.6.9" defer></script>
     <!-- Re-anchors the synthetic week to today; defer keeps it before pipeline.js. -->
     <script src="./static/js/substrate-date.js?v=v0.6.9" defer></script>
-    <script src="./static/js/pipeline.js?v=v0.6.18" defer></script>
+    <script src="./static/js/pipeline.js?v=v0.6.19" defer></script>
     <!-- This surface's app identity: the node records it on the cap, the terminal lights the matching connector. -->
     <script>window.CUE_APP = "pipeline";</script>
     <script src="./static/js/cue-pair.js?v=v0.6.12" defer></script>
