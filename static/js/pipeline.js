@@ -808,7 +808,12 @@
         // Build 14 lane buckets keyed by ISO date starting from substrate.today.
         var startIso = s.today;
         if (!startIso) return;
-        var startDate = new Date(startIso + 'T12:00:00');
+        // `today` is ISO (YYYY-MM-DD) from the fixture, but a GMT string ("Tue, 15 Dec 2026 00:00:00 GMT")
+        // from the live engine. Parse either; a bare ISO date gets local-noon to dodge TZ edges. Guard the
+        // result -- an unparseable date must SKIP the lanes, never throw and kill the whole renderAll.
+        var startDate = new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(startIso)) ? (startIso + 'T12:00:00') : startIso);
+        if (isNaN(startDate.getTime())) return;
+        var startDayIso = startDate.toISOString().substring(0, 10);   // today as ISO, for the lane highlight
 
         // Collect all band items keyed by date.
         var byDate = {};
@@ -830,7 +835,7 @@
             var iso = d.toISOString().substring(0, 10);
             var lane = document.createElement('div');
             lane.className = 'pipeline-lane';
-            if (iso === startIso) lane.classList.add('pipeline-lane--today');
+            if (iso === startDayIso) lane.classList.add('pipeline-lane--today');
             lane.innerHTML = ''
                 + '<div class="pipeline-lane__head">'
                 +   '<span class="pipeline-lane__weekday">' + WEEKDAYS[d.getDay()] + '</span>'
