@@ -9,7 +9,7 @@
          revalidated). Keep in step with index.html; bump on every deploy.
          Read it in the console with  MAESTRO_JS.version -->
     <script>
-      window.MAESTRO_JS = { version: "v0.6.17", built: "2026-12-16", view: "pipeline" };
+      window.MAESTRO_JS = { version: "v0.6.18", built: "2026-12-16", view: "pipeline" };
       console.log(
         "%c maestro-js " + window.MAESTRO_JS.version +
         " %c pipeline · " + window.MAESTRO_JS.built + " ",
@@ -266,12 +266,17 @@
             margin-top: 0.75rem;
             clear: both;
         }
+        .pipeline-vpool {
+            border-top: 1px solid var(--border-subtle, rgba(255,255,255,0.08));
+            padding-top: 0.85rem;
+        }
         .pipeline-vpool__header {
             display: flex;
             align-items: baseline;
             justify-content: space-between;
             gap: 0.5rem;
         }
+        .pipeline-vpool__header h2 { margin: 0; }
         .pipeline-vpool__list {
             list-style: none;
             margin: 0.35rem 0 0;
@@ -452,19 +457,6 @@
             </div>
         </section>
 
-        <!-- V-Pool: your recent pushes, live from the paired node (GET /takes). Hidden until paired --
-             it's YOUR data, so it only appears, and feels active, when the card's in and the loop's closed. -->
-        <section class="card mb-md pipeline-vpool" aria-label="V-Pool — recent pushes" data-vpool hidden>
-            <div class="card__header pipeline-vpool__header">
-                <h2 class="card__title font-sm text-tertiary">V-Pool</h2>
-                <span class="pipeline-vpool__status font-xs text-tertiary" data-vpool-status aria-live="polite"></span>
-            </div>
-            <ul class="pipeline-vpool__list" data-vpool-list></ul>
-            <p class="pipeline-vpool__empty font-sm text-tertiary" data-vpool-empty hidden>
-                No pushes yet. Hit <strong>Push</strong> to drop a take into your Keep.
-            </p>
-        </section>
-
         <!-- Active tracks. Populated from substrate.projects (muted=false). -->
         <section class="card mb-lg" aria-label="Active tracks"
                  data-star-id="section::projects" data-star="on">
@@ -618,6 +610,20 @@
                     aria-label="Toggle Muted section visibility in onstage">&#9733;</button>
             <ul class="pipeline-muted-paragraph__list text-tertiary font-sm" data-muted-tracks-list></ul>
         </section>
+
+        <!-- V-Pool: the ACTIVE pool (GET /vpool) -- only what's still warm for this surface, deduped.
+             Last thing before the footer, no card -- it's a quiet ledger of your live pushes, not a panel.
+             Hidden until paired: it's YOUR data, so it only appears when the card's in and the loop's closed. -->
+        <section class="pipeline-vpool mb-md" aria-label="V-Pool — active pushes" data-vpool hidden>
+            <div class="pipeline-vpool__header">
+                <h2 class="font-sm text-tertiary">V-Pool</h2>
+                <span class="pipeline-vpool__status font-xs text-tertiary" data-vpool-status aria-live="polite"></span>
+            </div>
+            <ul class="pipeline-vpool__list" data-vpool-list></ul>
+            <p class="pipeline-vpool__empty font-sm text-tertiary" data-vpool-empty hidden>
+                No pushes yet. Hit <strong>Push</strong> to drop a take into your Keep.
+            </p>
+        </section>
     </main>
 
     <footer class="pipeline-layout__footer p-md text-center">
@@ -643,7 +649,7 @@
     <script src="./static/js/takes.js?v=v0.6.9" defer></script>
     <!-- Re-anchors the synthetic week to today; defer keeps it before pipeline.js. -->
     <script src="./static/js/substrate-date.js?v=v0.6.9" defer></script>
-    <script src="./static/js/pipeline.js?v=v0.6.17" defer></script>
+    <script src="./static/js/pipeline.js?v=v0.6.18" defer></script>
     <!-- This surface's app identity: the node records it on the cap, the terminal lights the matching connector. -->
     <script>window.CUE_APP = "pipeline";</script>
     <script src="./static/js/cue-pair.js?v=v0.6.12" defer></script>

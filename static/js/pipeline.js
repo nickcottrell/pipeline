@@ -1386,6 +1386,12 @@
         return fetch(NODE_URL + '/takes?surface=pipeline&limit=' + (limit || 20), { headers: { 'Authorization': 'Bearer ' + cueToken() } })
             .then(function (r) { return r.json(); }).then(function (d) { return d.takes || []; });
     }
+    // The ACTIVE V-Pool: only what's still warm for this surface, deduped (one board = one entry) --
+    // not the full archive. This is what the surface shows at the bottom of the board.
+    function cueVpool(limit) {
+        return fetch(NODE_URL + '/vpool?surface=pipeline&limit=' + (limit || 12), { headers: { 'Authorization': 'Bearer ' + cueToken() } })
+            .then(function (r) { return r.json(); }).then(function (d) { return d.takes || []; });
+    }
     function cueTake(slug) {
         return fetch(NODE_URL + '/take/' + encodeURIComponent(slug), { headers: { 'Authorization': 'Bearer ' + cueToken() } })
             .then(function (r) { return r.json(); });
@@ -1414,11 +1420,11 @@
         var status = sec.querySelector('[data-vpool-status]');
         var list = sec.querySelector('[data-vpool-list]');
         var empty = sec.querySelector('[data-vpool-empty]');
-        return cueTakes(8).then(function (takes) {
+        return cueVpool(12).then(function (takes) {
             list.innerHTML = '';
             if (!takes.length) { empty.hidden = false; if (status) status.textContent = 'live · empty'; return; }
             empty.hidden = true;
-            if (status) status.textContent = 'live · ' + takes.length + ' recent';
+            if (status) status.textContent = 'live · ' + takes.length + ' active';
             takes.forEach(function (t) {
                 var li = document.createElement('li');
                 li.className = 'pipeline-vpool__item';
