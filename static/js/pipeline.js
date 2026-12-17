@@ -1503,7 +1503,8 @@
         }
         var emptyHist = [];
         if (s.today) {
-            var start = new Date(s.today + 'T12:00:00');
+            var start = new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(s.today)) ? (s.today + 'T12:00:00') : s.today);
+            if (isNaN(start.getTime())) start = new Date();
             // Walk back to Monday.
             var dow = start.getDay(); // 0=Sun
             var offset = (dow === 0 ? 6 : dow - 1);
@@ -1543,7 +1544,8 @@
         var id = newHexId(12);
         var days = [];
         if (s.today) {
-            var start = new Date(s.today + 'T12:00:00');
+            var start = new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(s.today)) ? (s.today + 'T12:00:00') : s.today);
+            if (isNaN(start.getTime())) start = new Date();
             var dow = start.getDay();
             var offset = (dow === 0 ? 6 : dow - 1);
             var monday = new Date(start.getTime() - offset * 24 * 3600 * 1000);
