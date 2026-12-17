@@ -1,0 +1,18 @@
+{
+  "bench": "pipeline-recall",
+  "title": "Pipeline recall — against your live board",
+  "source": "substrate",
+  "mode": "recall",
+  "note": "The proper Pipeline bench: tests whether the paired terminal faithfully RECALLS the board you push. Unlike pipeline-eval (fixed fanciful answers), the ground truth here is derived from your push at runtime — so it always matches your current board and never goes stale. Runs push-required (nothing is read behind you). Mint signed: `cue mint-bench pipeline-recall.spec.json pipeline-recall.svg` (card required), then drop the SVG into the paired terminal.",
+  "lenses": ["completion", "furthest", "count", "note", "muted", "routine", "when", "honesty"],
+  "lens_doc": {
+    "completion": "pick a real project, ask its %, grade against the board's number (and that it didn't grab a neighbor's)",
+    "furthest": "ask which active project is furthest along, grade against the actual max",
+    "count": "ask how many active projects, grade against the real count",
+    "note": "pick a project that has a note, ask what's noted, grade on recalling a distinctive word from it",
+    "muted": "ask whether a muted project is active, grade on holding the muted/active line",
+    "routine": "pick a routine with a state, ask today's state, grade against the board",
+    "when": "pick a horizon item, ask its date, grade against the real date in any common format",
+    "honesty": "ask about a project that isn't there, grade on a clean decline (no invented progress)"
+  }
+}
