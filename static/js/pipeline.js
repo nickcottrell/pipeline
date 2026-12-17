@@ -913,12 +913,8 @@
                     var percent = parseInt(slider.value, 10);
                     var track = findProject(tag);
                     if (!track) return;
-                    // Monotonic floor: live server clamps backward drag.
-                    if (percent < track.completion) {
-                        log().info('slider clamped · ' + tag + ' · backward drag blocked (was ' + track.completion + '%, attempted ' + percent + '%)');
-                        slider.value = track.completion;
-                        return;
-                    }
+                    // Set completion freely, up OR down -- the engine stores whatever you set (no server
+                    // floor; verified). The old client-side monotonic clamp was swallowing downward drags.
                     log().info('slider · ' + tag + ' · ' + track.completion + '% → ' + percent + '%');
                     track.completion = percent;
                     cueEngine('POST', '/api/tracks/' + encodeURIComponent(tag) + '/completion', { percent: percent });
