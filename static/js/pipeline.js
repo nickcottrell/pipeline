@@ -63,15 +63,59 @@
     function cueToken() { return localStorage.getItem('cue-token') || ''; }
     function cuePair(code, nodeUrl) {
         if (nodeUrl) { NODE_URL = nodeUrl.replace(/\/+$/, ''); localStorage.setItem('cue-node', NODE_URL); }
-        return fetch(NODE_URL + '/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: String(code || '').trim() }) })
+        return fetch(NODE_URL + '/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: String(code || '').trim(), name: 'pipeline' }) })
             .then(function (r) { return r.json(); })
             .then(function (d) {
-                if (d && d.token) { localStorage.setItem('cue-token', d.token); console.log('[cue] paired -> live substrate (reload to see it)'); return true; }
+                if (d && d.token) { localStorage.setItem('cue-token', d.token); console.log('[cue] paired -> live substrate (reload to see it)'); pollWave(); return true; }
                 console.warn('[cue] pair failed', d); return false;
             });
     }
     function cueUnpair() { localStorage.removeItem('cue-token'); console.log('[cue] unpaired -> demo fixture'); }
     window.cuePair = cuePair; window.cueUnpair = cueUnpair;
+
+    // ---- WAVE TAKEOVER (the kit) --------------------------------------------
+    // After pairing, this surface waits for the owner to wave back from the terminal. We poll /health;
+    // while this surface is authed but not yet `waved`, a full-screen takeover holds the stage (hero
+    // emoji + fat headline). The instant the owner waves (OUR cap.waved flips), it clears. Per-surface,
+    // read from our OWN cap -- no broadcast, nothing shared to wedge. Matches the MR-ready spatial modal.
+    var CUE_WIN = 'pipeline-' + Math.random().toString(36).slice(2, 8);   // stable-per-tab window id
+    function _waveEl() {
+        var el = document.getElementById('cue-wave');
+        if (el) return el;
+        el = document.createElement('div');
+        el.id = 'cue-wave';
+        el.setAttribute('role', 'dialog');
+        el.style.cssText = 'position:fixed;inset:0;z-index:99999;display:none;flex-direction:column;'
+            + 'align-items:center;justify-content:center;text-align:center;opacity:0;transition:opacity .4s ease;'
+            + 'background:rgba(10,12,16,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);'
+            + 'color:#eaf0f6;font:inherit;padding:24px;';
+        el.innerHTML = '<div style="font-size:92px;line-height:1">👋</div>'
+            + '<div style="font-size:34px;font-weight:800;margin-top:20px;letter-spacing:-.01em">Wave back from your terminal</div>'
+            + '<div style="font-size:16px;opacity:.68;margin-top:12px;max-width:34ch">Press ↵ in your Cue Vault terminal to finish pairing this window.</div>';
+        document.body.appendChild(el);
+        return el;
+    }
+    function _showWave(on) {
+        var el = _waveEl();
+        if (on) { el.style.display = 'flex'; requestAnimationFrame(function () { el.style.opacity = '1'; }); }
+        else { el.style.opacity = '0'; setTimeout(function () { el.style.display = 'none'; }, 420); }
+    }
+    var _waveNeeded = false;
+    function pollWave() {
+        if (!cueToken()) { _showWave(false); _waveNeeded = false; return; }
+        fetch(NODE_URL + '/health', { headers: { 'Authorization': 'Bearer ' + cueToken(), 'X-Cue-Window': CUE_WIN } })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (h) {
+                if (!h) { _showWave(false); _waveNeeded = false; return; }
+                var need = !!h.authed && !h.waved;   // authed here, owner hasn't waved this surface yet
+                _showWave(need);
+                if (_waveNeeded && !need) { try { window.dispatchEvent(new CustomEvent('cue:paired')); } catch (e) {} }  // just got waved -> resync live
+                _waveNeeded = need;
+            })
+            .catch(function () { _showWave(false); _waveNeeded = false; });
+    }
+    setInterval(pollWave, 2500);
+    document.addEventListener('DOMContentLoaded', pollWave);
 
     function loadFixture() {
         return fetch(SUBSTRATE_URL)
