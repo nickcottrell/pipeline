@@ -471,11 +471,16 @@
             +   '<span class="pipeline-routine__notes-count text-tertiary font-sm" data-notes-count>'
             +     '<span aria-hidden="true">&#x1F4DD;</span> ' + ((r.notes && r.notes.length) || 0)
             +   '</span>'
+            +   '<button type="button" class="pipeline-icon-btn" data-routine-edit><span aria-hidden="true">&#x270F;&#xFE0F;</span></button>'
             +   '<button type="button" class="pipeline-icon-btn" data-routine-delete><span aria-hidden="true">&#x1F5D1;</span></button>'
             + '</div>';
 
         var nameEl = row.querySelector('.pipeline-routine__name');
-        nameEl.textContent = r.name;
+        var nameDisp = document.createElement('span');
+        nameDisp.setAttribute('data-routine-name-display', '');
+        nameDisp.textContent = r.name;
+        nameEl.appendChild(nameDisp);
+        li.setAttribute('data-routine-name', r.name);
         var semantic = document.createElement('span');
         semantic.className = 'semantic-only text-tertiary font-sm';
         semantic.textContent = '— id: ' + r.id + ', hex: ' + (r.hex || '')
@@ -998,6 +1003,61 @@
                 nameEl.textContent = next;
                 li.setAttribute('data-track-name', next);
                 cueEngine('POST', '/api/tracks/' + encodeURIComponent(tag) + '/rename', { name: next });
+                delete nameEl.dataset.editing;
+                delete nameEl.dataset.savedHtml;
+            }
+            input.addEventListener('keydown', function (kev) {
+                if (kev.key === 'Enter') { kev.preventDefault(); finish(true); }
+                else if (kev.key === 'Escape') { kev.preventDefault(); finish(false); }
+            });
+            input.addEventListener('blur', function () { finish(true); });
+        });
+    }
+
+    // Inline rename (POST /api/routines/<id>/rename) -> mutate substrate. Mirrors wireTrackEdit so
+    // routines are as editable as tracks.
+    function wireRoutineEdit() {
+        document.body.addEventListener('click', function (ev) {
+            var btn = ev.target.closest('[data-routine-edit]');
+            if (!btn) return;
+            ev.preventDefault();
+            var li = btn.closest('[data-routine-id]');
+            if (!li) return;
+            var nameEl = li.querySelector('[data-routine-name-display]');
+            if (!nameEl || nameEl.dataset.editing === '1') return;
+
+            var id = li.getAttribute('data-routine-id');
+            var current = (li.getAttribute('data-routine-name') || nameEl.textContent || '').trim();
+
+            var input = document.createElement('input');
+            input.type = 'text';
+            input.value = current;
+            input.className = 'pipeline-track__name-input';
+            input.setAttribute('aria-label', 'Rename routine ' + current);
+
+            nameEl.dataset.editing = '1';
+            nameEl.dataset.savedHtml = nameEl.innerHTML;
+            nameEl.textContent = '';
+            nameEl.appendChild(input);
+            input.focus();
+            input.select();
+
+            var finalized = false;
+            function finish(commit) {
+                if (finalized) return;
+                finalized = true;
+                var next = input.value.trim();
+                if (!commit || !next || next === current) {
+                    nameEl.innerHTML = nameEl.dataset.savedHtml || current;
+                    delete nameEl.dataset.editing;
+                    delete nameEl.dataset.savedHtml;
+                    return;
+                }
+                var routine = findRoutine(id);
+                if (routine) routine.name = next;
+                nameEl.textContent = next;
+                li.setAttribute('data-routine-name', next);
+                cueEngine('POST', '/api/routines/' + encodeURIComponent(id) + '/rename', { name: next });
                 delete nameEl.dataset.editing;
                 delete nameEl.dataset.savedHtml;
             }
@@ -1683,6 +1743,7 @@
         wireTrackEdit();
         wireTrackActions();
         wireRoutineActions();
+        wireRoutineEdit();
         wireReorder();
         wireRoutineDots();
         wireRoutineSelects();
