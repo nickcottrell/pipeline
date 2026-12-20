@@ -32,7 +32,7 @@
     <script src="./static/js/spectra-theme-loader.js?v=v0.6.9"></script>
 
     <!-- Pipeline layout-only CSS: positioning + substrate-hide rules. -->
-    <link id="pipelineStyle" rel="stylesheet" href="./static/css/pipeline.css?v=v0.6.19">
+    <link id="pipelineStyle" rel="stylesheet" href="./static/css/pipeline.css?v=v0.6.20">
 
     <!-- Substrate mode CSS, lifted verbatim from the live layout.html so
          the substrate-toggle on the dock keeps working in the demo. -->
@@ -455,14 +455,14 @@
         <section class="card mb-lg" aria-label="Active tracks"
                  data-star-id="section::projects" data-star="on">
             <div class="card__header pipeline-projects__header">
-                <h2 class="card__title font-sm text-tertiary">Projects</h2>
+                <h2 class="card__title font-sm text-tertiary">Tracks</h2>
                 <button type="button"
                         class="haberdash-star"
                         data-star-toggle
                         data-star-target="section::projects"
                         aria-pressed="true"
-                        title="Toggle Projects section visibility in onstage"
-                        aria-label="Toggle Projects section visibility in onstage">&#9733;</button>
+                        title="Toggle Tracks section visibility in onstage"
+                        aria-label="Toggle Tracks section visibility in onstage">&#9733;</button>
             </div>
             <div class="card__body">
                 <ul class="pipeline-tracks" data-reorderable="tracks" data-active-tracks-list>
@@ -470,7 +470,7 @@
                 </ul>
                 <p class="text-tertiary font-sm" data-active-tracks-empty hidden>No active tracks yet. Add one below.</p>
                 <form class="pipeline-track__create flex gap-sm items-center mt-md" data-create-track-form>
-                    <input class="form__input" type="text" name="name" placeholder="project name" required>
+                    <input class="form__input" type="text" name="name" placeholder="track name" required>
                     <button class="btn btn--sm btn--primary" type="submit">Add</button>
                 </form>
             </div>
@@ -501,39 +501,9 @@
             </div>
         </section>
 
-        <!-- Muted routines, from substrate.muted_routines[]. Hidden when empty. -->
-        <section class="card mb-lg" aria-label="Muted routines" data-muted-routines-section hidden>
-            <div class="card__header">
-                <h2 class="card__title font-sm text-tertiary">
-                    Muted Routines
-                    <span class="badge badge--neutral" data-muted-routines-count>0</span>
-                </h2>
-            </div>
-            <div class="card__body">
-                <ul class="pipeline-routines" data-muted-routines-list></ul>
-            </div>
-        </section>
-
-        <!-- Day lanes: two-week grid (synthesized from band items by pipeline.js). -->
-        <section class="pipeline-lanes-wrap mb-lg"
-                 aria-label="Two-week day lanes"
-                 data-star-id="section::lanes" data-star="on">
-            <div class="pipeline-lanes-header substrate-furniture">
-                <h2 class="card__title font-sm text-tertiary" style="margin: 0;">Day lanes</h2>
-                <button type="button"
-                        class="haberdash-star"
-                        data-star-toggle
-                        data-star-target="section::lanes"
-                        aria-pressed="true"
-                        title="Toggle Day lanes section visibility in onstage"
-                        aria-label="Toggle Day lanes section visibility in onstage">&#9733;</button>
-            </div>
-            <div class="pipeline-lanes" aria-label="Two-week day lanes">
-                <div class="pipeline-lanes__grid" data-day-lanes-grid>
-                    <!-- 14 lanes rendered by pipeline.js -->
-                </div>
-            </div>
-        </section>
+        <!-- Muted routines + Day lanes (two-week calendar) removed: muting is gone (items are simple
+             add/delete CRUD) and the calendar is redundant for now. The calendar space will host the
+             three "plan this" context buttons. -->
 
         <!-- Bands: this_week, next_week, near, mid. Rendered from substrate.bands. -->
         <div class="pipeline-bands" data-bands-container>

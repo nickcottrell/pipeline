@@ -1017,6 +1017,44 @@
     color: var(--text-tertiary, inherit);
 }
 
+/* Narrow (the mobile-sized paired window): the header STACKS instead of crushing the
+   heading into a one-character column. Title takes the full width on top; weather + Push
+   drop to a row beneath it. */
+@media (max-width: 34rem) {
+    .pipeline-today__header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .pipeline-today__right {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+    }
+    .pipeline-today__push,
+    .pipeline-today__weather {
+        align-self: auto;
+    }
+    /* Tracks + routines stack at narrow: the slider / week-dots drop to their own
+       full-width line instead of crushing the name into a column. */
+    .pipeline-track__row,
+    .pipeline-routine__row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-sm, 0.5rem);
+    }
+    .pipeline-track__name,
+    .pipeline-routine__name {
+        flex: 1 1 8rem;
+        min-width: 0;
+    }
+    .pipeline-track__slider,
+    .pipeline-routine__dots {
+        flex: 1 1 100%;
+    }
+}
+
 /* --- horizon long-tail strip ---
    Lives between the 14-day calendar and the holding band. Mirrors the
    .pipeline-holding muted treatment so the bottom of the dashboard reads

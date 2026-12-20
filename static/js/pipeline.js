@@ -276,18 +276,19 @@
             +     '<span aria-hidden="true">&#x1F4DD;</span> 0'
             +   '</span>'
             +   '<button type="button" class="pipeline-track__edit pipeline-icon-btn" data-track-edit><span aria-hidden="true">&#x270F;&#xFE0F;</span></button>'
-            +   '<button type="button" class="pipeline-track__mute-link pipeline-icon-btn" data-track-mute><span aria-hidden="true">&#x1F515;</span></button>'
             +   '<button type="button" class="pipeline-track__delete-link pipeline-icon-btn" data-track-delete><span aria-hidden="true">&#x1F5D1;</span></button>'
             + '</span>';
 
         row.querySelector('[data-track-name-display]').textContent = track.name;
         row.querySelector('[data-track-semantic]').textContent =
-            '— tag: ' + track.tag + ', hex: ' + track.hex + ', completion: ' + track.completion + '%';
+            '— tag: ' + track.tag + ', hex: ' + track.hex + ', cycle: ' + track.completion + '%';
 
         var input = row.querySelector('.pipeline-track__input');
         input.value = track.completion;
         input.setAttribute('data-track-tag', track.tag);
-        input.setAttribute('aria-label', 'Completion for ' + track.name);
+        // The slider is a FLEXIBLE ontology -- relative movement through the CURRENT cycle (a non-binary
+        // checklist), NOT total project completion. The histogram carries heat/movement over time.
+        input.setAttribute('aria-label', 'Cycle movement for ' + track.name);
 
         var sparkSlot = row.querySelector('[data-sparkline-slot]');
         if (track.heat_histogram && track.heat_histogram.length) {
@@ -470,7 +471,6 @@
             +   '<span class="pipeline-routine__notes-count text-tertiary font-sm" data-notes-count>'
             +     '<span aria-hidden="true">&#x1F4DD;</span> ' + ((r.notes && r.notes.length) || 0)
             +   '</span>'
-            +   '<button type="button" class="pipeline-icon-btn" data-routine-mute><span aria-hidden="true">&#x1F515;</span></button>'
             +   '<button type="button" class="pipeline-icon-btn" data-routine-delete><span aria-hidden="true">&#x1F5D1;</span></button>'
             + '</div>';
 
@@ -911,13 +911,10 @@
         renderTodayHeader();
         renderActiveTracks();
         renderRoutines();
-        renderMutedRoutines();
-        renderDayLanes();
         renderBands();
         renderHorizon();
         renderHolding();
         renderDateless();
-        renderMutedTracks();
         renderWindowMeta();
         wireDynamicHandlers();
     }
