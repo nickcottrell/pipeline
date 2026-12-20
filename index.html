@@ -32,7 +32,7 @@
     <script src="./static/js/spectra-theme-loader.js?v=v0.6.9"></script>
 
     <!-- Pipeline layout-only CSS: positioning + substrate-hide rules. -->
-    <link id="pipelineStyle" rel="stylesheet" href="./static/css/pipeline.css?v=v0.6.21">
+    <link id="pipelineStyle" rel="stylesheet" href="./static/css/pipeline.css?v=v0.6.22">
 
     <!-- Substrate mode CSS, lifted verbatim from the live layout.html so
          the substrate-toggle on the dock keeps working in the demo. -->
@@ -523,6 +523,21 @@
                 </button>
             </div>
             <p class="pipeline-plan__status text-tertiary font-sm" data-plan-status hidden></p>
+        </section>
+
+        <!-- Dumb prompt harness: fill the slots -> a fully dumb token query over the diff between your
+             last two pushes. Surfaces subtle context ("tracks that heated up") the raw board hides. The
+             same filter dict a human picks here, the model emits itself -- the system using itself. -->
+        <section class="card mb-lg pipeline-query" aria-label="Query the change" data-query-section>
+            <div class="pipeline-query__strip">
+                <span class="pipeline-query__word">Show</span>
+                <select class="form__input pipeline-query__slot" data-query-slot="show" aria-label="what to show"></select>
+                <span class="pipeline-query__word">that</span>
+                <select class="form__input pipeline-query__slot" data-query-slot="that" aria-label="which change"></select>
+                <button type="button" class="btn btn--sm btn--primary pipeline-query__run" data-query-run>Run</button>
+            </div>
+            <p class="pipeline-query__line text-tertiary font-sm" data-query-line hidden></p>
+            <ul class="pipeline-query__results" data-query-results></ul>
         </section>
 
         <!-- Bands: this_week, next_week, near, mid. Rendered from substrate.bands. -->

@@ -1045,6 +1045,28 @@
 .pipeline-plan__sub { color: var(--text-tertiary, inherit); font-size: var(--font-size-sm, 0.8125rem); }
 .pipeline-plan__status { margin: var(--space-sm, 0.5rem) 0 0; }
 
+/* --- Dumb prompt harness: the query strip (fill the slots -> a dumb token query over the diff) --- */
+.pipeline-query__strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm, 0.5rem);
+}
+.pipeline-query__word { color: var(--text-secondary, inherit); }
+.pipeline-query__slot { width: auto; min-width: 8rem; }
+.pipeline-query__run { margin-inline-start: auto; }
+.pipeline-query__line { margin: var(--space-sm, 0.5rem) 0 0.25rem; }
+.pipeline-query__results { list-style: none; padding: 0; margin: 0; }
+.pipeline-query__result {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-sm, 0.5rem);
+    padding: 0.3rem 0;
+    border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+}
+.pipeline-query__result-tag { flex-shrink: 0; white-space: nowrap; }
+
 /* Narrow (the mobile-sized paired window): the header STACKS instead of crushing the
    heading into a one-character column. Title takes the full width on top; weather + Push
    drop to a row beneath it. */
@@ -1084,6 +1106,8 @@
     .pipeline-plan__grid {
         grid-template-columns: 1fr;   /* the three plan buttons stack */
     }
+    .pipeline-query__slot { flex: 1 1 100%; }   /* query slots stack full-width */
+    .pipeline-query__run { margin-inline-start: 0; width: 100%; }
 }
 
 /* --- horizon long-tail strip ---

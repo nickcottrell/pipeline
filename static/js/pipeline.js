@@ -1490,6 +1490,94 @@
         });
     }
 
+    // THE DUMB PROMPT HARNESS. Fillable slots -> a fully dumb token query over the diff between your
+    // last two pushes. Each option contributes to ONE filter dict (diff.query's vocabulary); the SAME
+    // dict a human picks here, the model emits itself -- the system using itself. Add a row to a slot and
+    // the harness grows; no logic changes.
+    var QUERY_SLOTS = {
+        show: [
+            { v: 'all',     label: 'everything',  filter: {} },
+            { v: 'project', label: 'tracks',      filter: { kind: 'project' } },
+            { v: 'routine', label: 'routines',    filter: { kind: 'routine' } },
+            { v: 'note',    label: 'notes',       filter: { kind: 'note' } },
+            { v: 'horizon', label: 'the horizon', filter: { kind: 'horizon' } }
+        ],
+        that: [
+            { v: 'changed', label: 'changed',     filter: { change: 'changed' } },
+            { v: 'added',   label: 'are new',     filter: { change: 'added' } },
+            { v: 'removed', label: 'are gone',    filter: { change: 'removed' } },
+            { v: 'heated',  label: 'heated up',   filter: { axis: 'heat', delta_gte: '20' } },
+            { v: 'cooled',  label: 'cooled off',  filter: { axis: 'heat', delta_lte: '-20' } },
+            { v: 'rewrote', label: 'I rewrote',   filter: { body_changed: 'true' } }
+        ]
+    };
+    function queryTag(t) {
+        if (t.change === 'added') return 'new';
+        if (t.change === 'removed') return 'gone';
+        var ad = t.axis_delta || {}, best = '', bestv = 0;
+        ['heat', 'recency', 'salience'].forEach(function (k) {
+            if (Math.abs(ad[k] || 0) > Math.abs(bestv)) { bestv = ad[k]; best = k; }
+        });
+        if (best && bestv) return best + ' ' + (bestv > 0 ? '+' : '') + bestv;
+        return t.body_changed ? 'rewrote' : 'changed';
+    }
+    function wireQueryStrip() {
+        var showSel = document.querySelector('[data-query-slot="show"]');
+        var thatSel = document.querySelector('[data-query-slot="that"]');
+        var runBtn = document.querySelector('[data-query-run]');
+        var lineEl = document.querySelector('[data-query-line]');
+        var resEl = document.querySelector('[data-query-results]');
+        if (!showSel || !thatSel || !runBtn) return;
+        function fill(sel, opts) {
+            sel.innerHTML = '';
+            opts.forEach(function (o) {
+                var el = document.createElement('option');
+                el.value = o.v; el.textContent = o.label; sel.appendChild(el);
+            });
+        }
+        fill(showSel, QUERY_SLOTS.show);
+        fill(thatSel, QUERY_SLOTS.that);
+        thatSel.value = 'changed';
+        function pick(slot, v) {
+            var opts = QUERY_SLOTS[slot];
+            for (var i = 0; i < opts.length; i++) if (opts[i].v === v) return opts[i];
+            return opts[0];
+        }
+        function line(msg) { if (lineEl) { lineEl.textContent = msg || ''; lineEl.hidden = !msg; } }
+        runBtn.addEventListener('click', function () {
+            if (!cueToken()) { line('Pair this window first.'); resEl.innerHTML = ''; return; }
+            var a = pick('show', showSel.value), b = pick('that', thatSel.value);
+            var filter = Object.assign({}, a.filter, b.filter);
+            line('Show ' + a.label + ' that ' + b.label + ' — since your last push:');
+            var qs = Object.keys(filter).map(function (k) {
+                return encodeURIComponent(k) + '=' + encodeURIComponent(filter[k]);
+            }).join('&');
+            resEl.innerHTML = '<li class="text-tertiary font-sm">querying…</li>';
+            fetch(NODE_URL + '/diff?surface=pipeline' + (qs ? '&' + qs : ''),
+                { headers: { 'Authorization': 'Bearer ' + cueToken() } })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (d) {
+                    resEl.innerHTML = '';
+                    if (!d) { line('query failed'); return; }
+                    var toks = d.tokens || [];
+                    if (!toks.length) {
+                        resEl.innerHTML = '<li class="text-tertiary font-sm">nothing matched · ' + (d.summary || '') + '</li>';
+                        return;
+                    }
+                    toks.forEach(function (t) {
+                        var li = document.createElement('li');
+                        li.className = 'pipeline-query__result';
+                        li.innerHTML = '<span class="pipeline-query__result-body"></span>'
+                            + '<span class="pipeline-query__result-tag text-tertiary font-sm"></span>';
+                        li.querySelector('.pipeline-query__result-body').textContent = t.body || t.id;
+                        li.querySelector('.pipeline-query__result-tag').textContent = queryTag(t);
+                        resEl.appendChild(li);
+                    });
+                })
+                .catch(function () { resEl.innerHTML = ''; line('query failed'); });
+        });
+    }
+
     // The take OPERATIONS, reachable from the surface. Thin gated calls to the node's V-Pool —
     // list your recent pushes, resolve one to its full receipt.
     function cueTakes(limit) {
@@ -1775,6 +1863,7 @@
         wireRoutineActions();
         wireRoutineEdit();
         wirePlanButtons();
+        wireQueryStrip();
         wireReorder();
         wireRoutineDots();
         wireRoutineSelects();
