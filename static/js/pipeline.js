@@ -1460,6 +1460,36 @@
         });
     }
 
+    // Plan buttons: hand the paired model your board as context to plan a specific thing. The model
+    // lives in your Cue Vault chat, so this PUSHES the board first (the chat reads it via the
+    // budget-walk), then frames the ask. One deliberate gesture: context piped over, then the question.
+    function wirePlanButtons() {
+        var PROMPTS = {
+            time:  'rough out a time for a new event or task, against my week and routines',
+            next:  "given what's hot and moving on my board, what should I focus on next?",
+            track: 'pick a track and rough out its next cycle -- the next few steps'
+        };
+        var statusEl = document.querySelector('[data-plan-status]');
+        function status(msg) { if (statusEl) { statusEl.textContent = msg || ''; statusEl.hidden = !msg; } }
+        document.body.addEventListener('click', function (ev) {
+            var btn = ev.target.closest('[data-plan]');
+            if (!btn) return;
+            ev.preventDefault();
+            var kind = btn.getAttribute('data-plan');
+            var ask = PROMPTS[kind] || 'help me plan this';
+            if (!cueToken()) { status('Pair this window first, then your Cue Vault can plan with your board.'); return; }
+            if (btn.disabled) return;
+            btn.disabled = true;
+            pushTake().then(function () {
+                status('Board sent → ask your Cue Vault: “' + ask + '”');
+            }).catch(function (e) {
+                status('Couldn’t send the board (' + (e && e.message ? e.message : 'unknown') + ').');
+            }).then(function () {
+                setTimeout(function () { btn.disabled = false; }, 1200);
+            });
+        });
+    }
+
     // The take OPERATIONS, reachable from the surface. Thin gated calls to the node's V-Pool —
     // list your recent pushes, resolve one to its full receipt.
     function cueTakes(limit) {
@@ -1744,6 +1774,7 @@
         wireTrackActions();
         wireRoutineActions();
         wireRoutineEdit();
+        wirePlanButtons();
         wireReorder();
         wireRoutineDots();
         wireRoutineSelects();

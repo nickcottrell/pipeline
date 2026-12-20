@@ -1017,6 +1017,34 @@
     color: var(--text-tertiary, inherit);
 }
 
+/* --- Plan buttons: three large context actions (replaced the calendar). Each hands the
+   paired model the board + Keep as context to plan a specific thing. --- */
+.pipeline-plan__grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-sm, 0.5rem);
+}
+.pipeline-plan__btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+    text-align: left;
+    padding: var(--space-md, 0.75rem);
+    border-radius: var(--radius-md, 0.5rem);
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+    background: var(--surface-2, rgba(255, 255, 255, 0.04));
+    color: inherit;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
+}
+.pipeline-plan__btn:hover { background: var(--surface-3, rgba(255, 255, 255, 0.08)); }
+.pipeline-plan__btn:active { transform: translateY(1px); }
+.pipeline-plan__glyph { font-size: var(--font-size-xl, 1.5rem); }
+.pipeline-plan__title { font-weight: var(--font-weight-medium, 600); }
+.pipeline-plan__sub { color: var(--text-tertiary, inherit); font-size: var(--font-size-sm, 0.8125rem); }
+.pipeline-plan__status { margin: var(--space-sm, 0.5rem) 0 0; }
+
 /* Narrow (the mobile-sized paired window): the header STACKS instead of crushing the
    heading into a one-character column. Title takes the full width on top; weather + Push
    drop to a row beneath it. */
@@ -1052,6 +1080,9 @@
     .pipeline-track__slider,
     .pipeline-routine__dots {
         flex: 1 1 100%;
+    }
+    .pipeline-plan__grid {
+        grid-template-columns: 1fr;   /* the three plan buttons stack */
     }
 }
 

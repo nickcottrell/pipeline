@@ -32,7 +32,7 @@
     <script src="./static/js/spectra-theme-loader.js?v=v0.6.9"></script>
 
     <!-- Pipeline layout-only CSS: positioning + substrate-hide rules. -->
-    <link id="pipelineStyle" rel="stylesheet" href="./static/css/pipeline.css?v=v0.6.20">
+    <link id="pipelineStyle" rel="stylesheet" href="./static/css/pipeline.css?v=v0.6.21">
 
     <!-- Substrate mode CSS, lifted verbatim from the live layout.html so
          the substrate-toggle on the dock keeps working in the demo. -->
@@ -501,9 +501,29 @@
             </div>
         </section>
 
-        <!-- Muted routines + Day lanes (two-week calendar) removed: muting is gone (items are simple
-             add/delete CRUD) and the calendar is redundant for now. The calendar space will host the
-             three "plan this" context buttons. -->
+        <!-- Plan: three large buttons that hand the paired model your board + Keep as context to plan a
+             specific thing. Clicking pushes the board first, so the chat reads fresh budget-walked context,
+             then frames the ask. (Replaces the removed two-week calendar.) -->
+        <section class="card mb-lg pipeline-plan" aria-label="Plan with your Cue Vault" data-plan-section>
+            <div class="pipeline-plan__grid">
+                <button type="button" class="pipeline-plan__btn" data-plan="time">
+                    <span class="pipeline-plan__glyph" aria-hidden="true">&#x1F5D3;&#xFE0F;</span>
+                    <span class="pipeline-plan__title">Rough out a time</span>
+                    <span class="pipeline-plan__sub">find a slot for something new</span>
+                </button>
+                <button type="button" class="pipeline-plan__btn" data-plan="next">
+                    <span class="pipeline-plan__glyph" aria-hidden="true">&#x1F9ED;</span>
+                    <span class="pipeline-plan__title">What&rsquo;s next</span>
+                    <span class="pipeline-plan__sub">triage by what&rsquo;s hot &amp; moving</span>
+                </button>
+                <button type="button" class="pipeline-plan__btn" data-plan="track">
+                    <span class="pipeline-plan__glyph" aria-hidden="true">&#x2733;&#xFE0F;</span>
+                    <span class="pipeline-plan__title">Break down a track</span>
+                    <span class="pipeline-plan__sub">rough out the next cycle</span>
+                </button>
+            </div>
+            <p class="pipeline-plan__status text-tertiary font-sm" data-plan-status hidden></p>
+        </section>
 
         <!-- Bands: this_week, next_week, near, mid. Rendered from substrate.bands. -->
         <div class="pipeline-bands" data-bands-container>
@@ -559,21 +579,7 @@
             <ul class="list-card__list" data-dateless-list></ul>
         </section>
 
-        <!-- Muted tracks (substrate.projects where muted=true). Hidden when empty. -->
-        <section class="pipeline-muted-paragraph mb-md" aria-label="Muted tracks"
-                 data-star-id="section::muted-tracks" data-star="on"
-                 data-muted-tracks-section
-                 hidden>
-            <span class="pipeline-muted-paragraph__label">Muted</span>
-            <button type="button"
-                    class="haberdash-star"
-                    data-star-toggle
-                    data-star-target="section::muted-tracks"
-                    aria-pressed="true"
-                    title="Toggle Muted section visibility in onstage"
-                    aria-label="Toggle Muted section visibility in onstage">&#9733;</button>
-            <ul class="pipeline-muted-paragraph__list text-tertiary font-sm" data-muted-tracks-list></ul>
-        </section>
+        <!-- (Muted tracks section removed -- muting is gone; items are simple add/delete.) -->
 
         <!-- V-Pool: the ACTIVE pool (GET /vpool) -- only what's still warm for this surface, deduped.
              Last thing before the footer, no card -- it's a quiet ledger of your live pushes, not a panel.
