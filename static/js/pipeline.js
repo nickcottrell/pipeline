@@ -1927,7 +1927,7 @@
         function resync() { return loadSubstrate().then(function () { renderAll(); renderVpool(); }).catch(function () {}); }
         window.addEventListener('cue:paired', resync);
         window.addEventListener('cue:unpaired', resync);
-        window.addEventListener('cue:pushed', renderVpool);   // a push lands in the pool -> show it immediately
+        window.addEventListener('cue:pushed', resync);   // a PUSH is the authorized pull: reload the fresh pool -> re-render the cloud
         setInterval(function () { if (localStorage.getItem('cue-token')) resync(); }, 20000);
         renderVpool();                                        // initial paint (hidden unless already paired)
     });
