@@ -623,47 +623,28 @@
         }
     }
 
+    // A pool token -> a CLEAN short fact, or null if it's noise. Facts are short "key: value"; internal
+    // delta/card chatter and prose blobs are not what you're "holding" -- they're pool exhaust, filtered out.
+    function _holdClean(tok) {
+        var label = String(tok.label || '').replace(/\*+/g, '').trim();
+        var val = String(tok.value || '').trim();
+        var sum = String(tok.summary || '').trim();
+        if (/\[?card\]?|no baseline|pipeline surface|next \d+ days|delta/i.test(label + ' ' + sum)) return null;
+        var text = val ? (label + ': ' + val) : (label || sum);
+        text = text.replace(/\s+/g, ' ').trim();
+        if (!text || text.length > 60) return null;   // a thing you're holding is a short fact, not a paragraph
+        return text;
+    }
+    // YOU'RE HOLDING is folded into V-Pool (the fact list) now -- keep the hook, keep the section hidden.
     function renderHolding() {
-        var s = state.substrate;
         var section = document.querySelector('[data-holding-section]');
-        var list = document.querySelector('[data-holding-list]');
-        if (!section || !list) return;
-        var holding = s.youre_holding || [];
-        if (holding.length === 0) {
-            section.hidden = true;
-            return;
-        }
-        section.hidden = false;
-        list.innerHTML = '';
-        for (var i = 0; i < holding.length; i++) {
-            var tok = holding[i];
-            var li = document.createElement('li');
-            li.className = 'pipeline-holding__chip';
-            li.title = (tok.label || '') + ' · ' + (tok.token_id || '') + ' · ' + Math.round(tok.temperature || 0) + '°';
-            li.innerHTML = ''
-                + '<span class="pipeline-holding__name"></span>'
-                + '<span class="pipeline-holding__temp"></span>';
-            li.querySelector('.pipeline-holding__name').textContent = tok.summary || tok.label || '';
-            li.querySelector('.pipeline-holding__temp').textContent = Math.round(tok.temperature || 0) + '°';
-            list.appendChild(li);
-        }
+        if (section) section.hidden = true;
     }
 
+    // Bands are folded into HORIZON (the near/mid/long narrative) now -- keep the container hidden.
     function renderBands() {
-        var s = state.substrate;
         var container = document.querySelector('[data-bands-container]');
-        if (!container) return;
-        container.innerHTML = '';
-
-        // Vocabulary lock: bands keys are this_week, next_week, near, mid.
-        var bandOrder = ['this_week', 'next_week', 'near', 'mid'];
-        var bands = s.bands || {};
-        for (var i = 0; i < bandOrder.length; i++) {
-            var key = bandOrder[i];
-            var band = bands[key];
-            if (!band || !band.items || band.items.length === 0) continue;
-            container.appendChild(renderBandSection(key, band));
-        }
+        if (container) { container.innerHTML = ''; container.hidden = true; }
     }
 
     function renderBandSection(key, band) {
@@ -781,27 +762,36 @@
         return '☁️';
     }
 
+    // HORIZON -- the relative-time NARRATIVE, grouped near / this-week / this-month. Folds the bands + the
+    // far horizon into one read: "Today -- party in 2h · This week -- Solf release, Christmas · This month --
+    // Travel, New Years, Ruby's birthday". Reads as a description, recomputed relative to now.
     function renderHorizon() {
         var s = state.substrate;
         var section = document.querySelector('[data-horizon-section]');
         var text = document.querySelector('[data-horizon-text]');
         if (!section || !text) return;
-        var items = s.horizon || [];
-        if (items.length === 0) {
-            section.hidden = true;
-            return;
-        }
+        var now = Date.now(), bands = s.bands || {}, evs = [];
+        ['this_week', 'next_week', 'near', 'mid'].forEach(function (k) {
+            ((bands[k] && bands[k].items) || []).forEach(function (it) { if (it && it.title) evs.push(it); });
+        });
+        (s.horizon || []).forEach(function (h) { if (h && h.title) evs.push({ title: h.title, date: h.date, days_out: 99 }); });
+        if (!evs.length) { section.hidden = true; return; }
         section.hidden = false;
-        // Build the narrative same shape the live horizon slot uses:
-        // "Coming up beyond the calendar: <title> (<MonDD>), ... and N more."
-        var parts = [];
-        for (var i = 0; i < Math.min(items.length, 8); i++) {
-            parts.push(items[i].title + ' (' + formatShortDate(items[i].date) + ')');
+        function dOut(e) {
+            if (typeof e.days_out === 'number') return e.days_out;
+            var t = Date.parse((e.date || '') + 'T' + (e.time || '00:00'));
+            return isNaN(t) ? 99 : Math.round((t - now) / 86400000);
         }
-        var line = 'Coming up beyond the calendar: ' + parts.join(', ');
-        if (items.length > 8) line += ', and ' + (items.length - 8) + ' more';
-        line += '.';
-        text.textContent = line;
+        function lbl(e) { return e.title + (e.conflict ? ' ⚠' : ''); }
+        var near = [], week = [], month = [];
+        evs.forEach(function (e) { var d = dOut(e); if (d <= 0) near.push(e); else if (d <= 6) week.push(e); else if (d <= 31) month.push(e); });
+        var lines = [];
+        if (near.length) lines.push('Today — ' + near.map(function (e) { return lbl(e) + (e.time ? ' (' + _relWhen(e.date, e.time, now) + ')' : ''); }).join(' · '));
+        if (week.length) lines.push('This week — ' + week.map(lbl).join(' · '));
+        if (month.length) lines.push('This month — ' + month.map(lbl).join(' · '));
+        text.innerHTML = lines.map(function (l) {
+            return String(l).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }).join('<br>');
     }
 
     function formatShortDate(iso) {
@@ -1610,32 +1600,59 @@
         var h = Math.round(m / 60); if (h < 24) return h + 'h ago';
         return Math.round(h / 24) + 'd ago';
     }
+    // THE DYNAMIC HORIZON -- not a push log. String the schedule clues the pool pushed over (substrate.bands:
+    // each event's date/time/days_out) into a USER-CENTERED, RELATIVE-TIME view: soonest first -- "in 20m",
+    // "today 18:00", "tomorrow", "Thu". Recomputed relative to NOW on every load/push/resync (store absolute,
+    // derive relative at read). Same pool the chat reasons over, shown as your horizon.
+    function _relWhen(date, time, now) {
+        var t = Date.parse((date || '') + 'T' + (time || '00:00'));
+        if (isNaN(t)) return date || '';
+        var dmin = Math.round((t - now) / 60000);
+        if (dmin < -1) return 'earlier';
+        if (dmin < 60) return 'in ' + Math.max(0, dmin) + 'm';
+        var d = new Date(t), nd = new Date(now);
+        var hh = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+        if (d.toDateString() === nd.toDateString()) return 'today ' + hh;
+        var tmr = new Date(nd); tmr.setDate(tmr.getDate() + 1);
+        if (d.toDateString() === tmr.toDateString()) return 'tomorrow ' + hh;
+        if ((t - now) < 7 * 86400000) return d.toLocaleDateString(undefined, { weekday: 'short' }) + ' ' + hh;
+        return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    }
+    // V-POOL -- a flat LIST OF FACTS from the live pool: event dates / upcoming schedule items (soonest
+    // first), then what's known/floating (the cleaned holding tokens, hottest first). Reads like facts; the
+    // queryable substrate. Folds the old YOU'RE HOLDING section in. Refreshes on load/push/resync.
     function renderVpool() {
         var sec = document.querySelector('[data-vpool]');
-        if (!sec) return Promise.resolve();
-        if (!cueToken()) { sec.hidden = true; return Promise.resolve(); }   // paired data only
+        if (!sec) return;
+        if (!cueToken()) { sec.hidden = true; return; }   // paired data only
         sec.hidden = false;
         var status = sec.querySelector('[data-vpool-status]');
         var list = sec.querySelector('[data-vpool-list]');
         var empty = sec.querySelector('[data-vpool-empty]');
-        return cueVpool(12).then(function (takes) {
-            list.innerHTML = '';
-            if (!takes.length) { empty.hidden = false; if (status) status.textContent = 'live · empty'; return; }
-            empty.hidden = true;
-            if (status) status.textContent = 'live · ' + takes.length + ' active';
-            takes.forEach(function (t) {
-                var li = document.createElement('li');
-                li.className = 'pipeline-vpool__item';
-                var note = document.createElement('span');
-                note.className = 'pipeline-vpool__note';
-                note.textContent = t.note || t.slug;
-                var when = document.createElement('span');
-                when.className = 'pipeline-vpool__when font-xs text-tertiary';
-                when.textContent = _ago(t.at);
-                li.appendChild(note); li.appendChild(when);
-                list.appendChild(li);
+        var s = state.substrate || {}, now = Date.now(), bands = s.bands || {}, facts = [];
+        ['this_week', 'next_week', 'near', 'mid'].forEach(function (k) {
+            ((bands[k] && bands[k].items) || []).forEach(function (it) {
+                if (it && it.title) facts.push({ text: it.title + (it.conflict ? ' ⚠' : ''), when: _relWhen(it.date, it.time, now), t: Date.parse((it.date || '') + 'T' + (it.time || '00:00')) || 0 });
             });
-        }).catch(function () { if (status) status.textContent = 'paused'; });
+        });
+        (s.horizon || []).forEach(function (h) { if (h && h.title) facts.push({ text: h.title, when: formatShortDate(h.date), t: Date.parse((h.date || '') + 'T00:00') || 0 }); });
+        facts.sort(function (a, b) { return a.t - b.t; });
+        (s.youre_holding || []).slice().sort(function (a, b) { return (b.temperature || 0) - (a.temperature || 0); }).forEach(function (tok) {
+            var c = _holdClean(tok); if (c) facts.push({ text: c, when: Math.round(tok.temperature || 0) + '°' });
+        });
+        list.innerHTML = '';
+        if (!facts.length) { empty.hidden = false; if (status) status.textContent = 'live · empty'; return; }
+        empty.hidden = true;
+        if (status) status.textContent = 'live · ' + facts.length + ' facts';
+        facts.slice(0, 16).forEach(function (f) {
+            var li = document.createElement('li'); li.className = 'pipeline-vpool__item';
+            var note = document.createElement('span'); note.className = 'pipeline-vpool__note';
+            note.textContent = f.text;
+            var when = document.createElement('span'); when.className = 'pipeline-vpool__when font-xs text-tertiary';
+            when.textContent = f.when || '';
+            li.appendChild(note); li.appendChild(when);
+            list.appendChild(li);
+        });
     }
     window.cueRenderVpool = renderVpool;
 
@@ -1862,8 +1879,7 @@
         wireTrackActions();
         wireRoutineActions();
         wireRoutineEdit();
-        wirePlanButtons();
-        wireQueryStrip();
+        // wirePlanButtons / wireQueryStrip removed -- the canned op cards + query builder were ditched.
         wireReorder();
         wireRoutineDots();
         wireRoutineSelects();

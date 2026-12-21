@@ -9,7 +9,7 @@
          revalidated). Keep in step with index.html; bump on every deploy.
          Read it in the console with  MAESTRO_JS.version -->
     <script>
-      window.MAESTRO_JS = { version: "v0.6.19", built: "2026-12-16", view: "pipeline" };
+      window.MAESTRO_JS = { version: "v0.6.20", built: "2026-12-16", view: "pipeline" };
       console.log(
         "%c maestro-js " + window.MAESTRO_JS.version +
         " %c pipeline · " + window.MAESTRO_JS.built + " ",
@@ -504,46 +504,12 @@
         <!-- Plan: three large buttons that hand the paired model your board + Keep as context to plan a
              specific thing. Clicking pushes the board first, so the chat reads fresh budget-walked context,
              then frames the ask. (Replaces the removed two-week calendar.) -->
-        <section class="card mb-lg pipeline-plan" aria-label="Plan with your Cue Vault" data-plan-section>
-            <div class="pipeline-plan__grid">
-                <button type="button" class="pipeline-plan__btn" data-plan="time">
-                    <span class="pipeline-plan__glyph" aria-hidden="true">&#x1F5D3;&#xFE0F;</span>
-                    <span class="pipeline-plan__title">Rough out a time</span>
-                    <span class="pipeline-plan__sub">find a slot for something new</span>
-                </button>
-                <button type="button" class="pipeline-plan__btn" data-plan="next">
-                    <span class="pipeline-plan__glyph" aria-hidden="true">&#x1F9ED;</span>
-                    <span class="pipeline-plan__title">What&rsquo;s next</span>
-                    <span class="pipeline-plan__sub">triage by what&rsquo;s hot &amp; moving</span>
-                </button>
-                <button type="button" class="pipeline-plan__btn" data-plan="track">
-                    <span class="pipeline-plan__glyph" aria-hidden="true">&#x2733;&#xFE0F;</span>
-                    <span class="pipeline-plan__title">Break down a track</span>
-                    <span class="pipeline-plan__sub">rough out the next cycle</span>
-                </button>
-            </div>
-            <p class="pipeline-plan__status text-tertiary font-sm" data-plan-status hidden></p>
-        </section>
+        <!-- The canned op cards ("Rough out a time" / "What's next" / "Break down a track") and the
+             "Show __ that __ Run" query builder were REMOVED -- too complicated. The one gesture is
+             drag-an-SVG, not fill-a-form. -->
 
-        <!-- Dumb prompt harness: fill the slots -> a fully dumb token query over the diff between your
-             last two pushes. Surfaces subtle context ("tracks that heated up") the raw board hides. The
-             same filter dict a human picks here, the model emits itself -- the system using itself. -->
-        <section class="card mb-lg pipeline-query" aria-label="Query the change" data-query-section>
-            <div class="pipeline-query__strip">
-                <span class="pipeline-query__word">Show</span>
-                <select class="form__input pipeline-query__slot" data-query-slot="show" aria-label="what to show"></select>
-                <span class="pipeline-query__word">that</span>
-                <select class="form__input pipeline-query__slot" data-query-slot="that" aria-label="which change"></select>
-                <button type="button" class="btn btn--sm btn--primary pipeline-query__run" data-query-run>Run</button>
-            </div>
-            <p class="pipeline-query__line text-tertiary font-sm" data-query-line hidden></p>
-            <ul class="pipeline-query__results" data-query-results></ul>
-        </section>
-
-        <!-- Bands: this_week, next_week, near, mid. Rendered from substrate.bands. -->
-        <div class="pipeline-bands" data-bands-container>
-            <!-- One section per band rendered by pipeline.js -->
-        </div>
+        <!-- Bands fold into HORIZON now (not rendered standalone). Container kept for layout stability. -->
+        <div class="pipeline-bands" data-bands-container hidden></div>
 
         <!-- Horizon summary (text). Hidden when empty. -->
         <section class="pipeline-horizon mb-md"
@@ -596,17 +562,17 @@
 
         <!-- (Muted tracks section removed -- muting is gone; items are simple add/delete.) -->
 
-        <!-- V-Pool: the ACTIVE pool (GET /vpool) -- only what's still warm for this surface, deduped.
-             Last thing before the footer, no card -- it's a quiet ledger of your live pushes, not a panel.
-             Hidden until paired: it's YOUR data, so it only appears when the card's in and the loop's closed. -->
-        <section class="pipeline-vpool mb-md" aria-label="V-Pool — active pushes" data-vpool hidden>
+        <!-- V-Pool: metadata under the board -- a flat LIST OF FACTS from the live pool (event dates,
+             upcoming schedule items, what's known/floating in context). Reads like facts; the queryable
+             substrate. Hidden until paired: it's YOUR data, only when the card's in and the loop's closed. -->
+        <section class="pipeline-vpool mb-md" aria-label="V-Pool — facts, known &amp; floating" data-vpool hidden>
             <div class="pipeline-vpool__header">
                 <h2 class="font-sm text-tertiary">V-Pool</h2>
                 <span class="pipeline-vpool__status font-xs text-tertiary" data-vpool-status aria-live="polite"></span>
             </div>
             <ul class="pipeline-vpool__list" data-vpool-list></ul>
             <p class="pipeline-vpool__empty font-sm text-tertiary" data-vpool-empty hidden>
-                No pushes yet. Hit <strong>Push</strong> to drop a take into your Keep.
+                Nothing in the pool yet &mdash; drop a gem or push a board to fill it.
             </p>
         </section>
     </main>
