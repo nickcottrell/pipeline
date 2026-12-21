@@ -445,13 +445,30 @@
         var li = document.createElement('li');
         li.className = 'pipeline-cap' + (cap.lock ? ' is-locked' : '');
 
+        // The facet is inline-editable. Editing an unlocked cap ADOPTS it (auto-lock): author -> user,
+        // salted, out of regeneration -- the heartbeat will never wash your edit away. Unlock to throw it
+        // back in the pool. (Mirrors lock_token in mint.py; the engine re-mints the real content id on push.)
         var facet = document.createElement('span');
         facet.className = 'pipeline-cap__facet';
         facet.textContent = cap.body;
+        facet.setAttribute('contenteditable', 'true');
+        facet.setAttribute('spellcheck', 'false');
+        facet.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); facet.blur(); }
+        });
+        facet.addEventListener('blur', function () {
+            var v = (facet.textContent || '').trim();
+            if (!v) { facet.textContent = cap.body; return; }      // empty edit -> revert, no-op
+            cap.body = v;
+            if (!cap.lock) { cap.lock = true; cap.ttl = null; cap.author = 'user'; }   // edit = adopt
+            note._capSig = capSig(note.capillaries || []);         // keep the next tick from fighting the edit
+            var fresh = renderCapItem(note, cap);
+            if (li.parentNode) li.parentNode.replaceChild(fresh, li);
+        });
         li.appendChild(facet);
 
         var refEdge = (cap.edges || []).filter(function (e) { return e.rel === 'ref'; })[0];
-        if (refEdge) {                                   // a link capillary -> draw the magnet wire
+        if (refEdge) {                                   // a link / chain capillary -> draw the magnet wire
             var wire = document.createElement('span');
             wire.className = 'pipeline-cap__wire';
             wire.textContent = '──▶ ' + String(refEdge.to).slice(0, 12);
@@ -460,7 +477,9 @@
 
         var meta = document.createElement('span');
         meta.className = 'pipeline-cap__meta';
-        meta.textContent = cap.lock ? 'salted · yours' : 'ttl ' + cap.ttl + ' · regenerates';
+        meta.textContent = cap.lock ? 'salted · yours'
+            : 'ttl ' + (cap.ttl == null ? '∞' : cap.ttl) + ' · regenerates'
+              + (cap.author === 'model' ? ' · model' : '');
         li.appendChild(meta);
 
         var btn = document.createElement('button');
@@ -469,14 +488,230 @@
         btn.textContent = cap.lock ? 'unlock' : 'lock';
         btn.addEventListener('click', function () {
             cap.lock = !cap.lock;
-            if (cap.lock) { cap.ttl = null; cap.author = 'user'; }
-            else { cap.ttl = 8; cap.author = 'pipeline'; }
+            if (cap.lock) { cap.ttl = null; cap.author = 'user'; }   // lock = salt + adopt
+            else { cap.ttl = 8; cap.author = 'pipeline'; }           // unlock = back to the regenerating pool
+            note._capSig = capSig(note.capillaries || []);
             var fresh = renderCapItem(note, cap);
             if (li.parentNode) li.parentNode.replaceChild(fresh, li);
         });
         li.appendChild(btn);
         return li;
     }
+
+    // ---- runtime deriver + heartbeat --------------------------------------------------------------------
+    // The inference runs in the RUNTIME, not the engine. The deterministic FLOOR below mirrors mint.py so
+    // the heartbeat can regenerate unlocked capillaries live; the async model-pass UPGRADES the templated
+    // questions when a runtime model is wired. Every X seconds: regen all unlocked caps, clamp the locked
+    // ones, and only touch the DOM when content actually changed (content-addressing -> stable = no churn).
+    var HEARTBEAT_MS = 10000;
+    var CAP_TTL = 8;
+    var _beat = 0;
+    var CAP_STOP = { The: 1, This: 1, That: 1, And: 1, But: 1, For: 1, You: 1, Our: 1, She: 1, Her: 1,
+                     His: 1, They: 1, Them: 1, What: 1, When: 1, Where: 1, With: 1, How: 1, Why: 1,
+                     Not: 1, Ties: 1 };
+
+    function _capClip(n) { n = Math.round(Number(n) || 0); return n < 0 ? 0 : (n > 255 ? 255 : n); }
+    function _capHex(r, g, b) {
+        function h(x) { return ('0' + _capClip(x).toString(16)).slice(-2); }
+        return ('#' + h(r) + h(g) + h(b)).toUpperCase();
+    }
+    function _capSlug(t) {
+        return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '');
+    }
+    function _capKindOf(b) {
+        b = String(b || '').trim();
+        if (b.slice(-1) === '?') return 'question';
+        var m = b.match(/^([A-Za-z]{2,12}):/);
+        return m ? m[1].toLowerCase() : 'note';
+    }
+    function _capLinks(b, tracks) {
+        var low = String(b || '').toLowerCase(), out = [];
+        Object.keys(tracks || {}).sort().forEach(function (name) {
+            if (name && low.indexOf(name.toLowerCase()) >= 0) out.push([name, tracks[name]]);
+        });
+        return out;
+    }
+    function _capEntities(b) {
+        var seen = [], m = String(b || '').match(/\b[A-Z][a-zA-Z]{2,}\b/g) || [];
+        for (var i = 0; i < m.length; i++) {
+            var w = m[i];
+            if (CAP_STOP[w] || seen.indexOf(w) >= 0) continue;
+            seen.push(w);
+            if (seen.length >= 6) break;
+        }
+        return seen;
+    }
+    function _capDate(b) { var m = String(b || '').match(/\b(\d{4}-\d{2}-\d{2})\b/); return m ? m[1] : null; }
+    function _capTok(body, ax, edges, author) {
+        return {
+            v: 1, kind: 'capillary', body: body, author: author || 'pipeline',
+            value: _capHex(ax.heat, ax.recency, ax.salience),
+            axes: { heat: _capClip(ax.heat), recency: _capClip(ax.recency), salience: _capClip(ax.salience) },
+            edges: edges || [], lock: false, ttl: CAP_TTL
+        };
+    }
+
+    // Mirror of mint.py derive_capillaries: anchors + orienting questions. Deterministic, at-independent.
+    function deriveFloor(seedBody, seedId, tracks) {
+        var body = String(seedBody || '').trim();
+        if (!body) return [];
+        var base = [{ rel: 'derived-from', to: seedId || '' }];
+        var links = _capLinks(body, tracks), ents = _capEntities(body), date = _capDate(body);
+        var caps = [];
+        var slug = _capSlug(body);
+        if (slug) caps.push(_capTok('slug: ' + slug, { heat: 40, recency: 255, salience: 40 }, base.slice()));
+        caps.push(_capTok('kind: ' + _capKindOf(body), { heat: 20, recency: 255, salience: 20 }, base.slice()));
+        links.forEach(function (nt) {
+            caps.push(_capTok('link: ' + nt[0], { heat: 120, recency: 255, salience: 150 },
+                              base.concat([{ rel: 'ref', to: nt[1] }])));
+        });
+        ents.forEach(function (e) {
+            caps.push(_capTok('entity: ' + e, { heat: 60, recency: 255, salience: 90 }, base.slice()));
+        });
+        if (date) caps.push(_capTok('date: ' + date, { heat: 150, recency: 255, salience: 150 }, base.slice()));
+        // orienting questions -- the sticky chain-hooks
+        caps.push(_capTok('ask: what should this note do?', { heat: 90, recency: 255, salience: 170 }, base.slice()));
+        links.forEach(function (nt) {
+            caps.push(_capTok('ask: how does this move ' + nt[0] + '?', { heat: 130, recency: 255, salience: 185 },
+                              base.concat([{ rel: 'ref', to: nt[1] }])));
+        });
+        ents.forEach(function (e) {
+            caps.push(_capTok('ask: what is ' + e + "'s role here?", { heat: 80, recency: 255, salience: 155 }, base.slice()));
+        });
+        if (date) caps.push(_capTok('ask: what has to be true by ' + date + '?', { heat: 150, recency: 255, salience: 185 }, base.slice()));
+        return caps;
+    }
+
+    // A facet's slot key: single-slot facets (slug/kind/date) collide; multi facets (link/entity/ask) are
+    // value-specific. A locked cap OWNS its slot -> the regen never re-adds a facet you've clamped.
+    function facetKey(cap) {
+        var b = String(cap.body || ''), i = b.indexOf(':');
+        var pre = (i >= 0 ? b.slice(0, i) : b).trim().toLowerCase();
+        if (pre === 'link' || pre === 'entity' || pre === 'ask') return pre + ':' + b.slice(i + 1).trim().toLowerCase();
+        return pre;
+    }
+    function capSig(caps) {
+        return (caps || []).map(function (c) {
+            return (c.lock ? 'L' : 'u') + '|' + c.body + '|' +
+                   (c.edges || []).map(function (e) { return e.rel + e.to; }).join(',');
+        }).join(';;');
+    }
+    // Clamp: keep every locked cap as-is, regenerate the rest from the floor (unlocked, disposable).
+    function regenCaps(note, tracks) {
+        var caps = note.capillaries || [];
+        var locked = caps.filter(function (c) { return c.lock; });
+        var lockedKeys = {};
+        locked.forEach(function (c) { lockedKeys[facetKey(c)] = 1; });
+        var out = locked.slice();
+        deriveFloor(note.body, note.id, tracks).forEach(function (c) {
+            if (!lockedKeys[facetKey(c)]) out.push(c);
+        });
+        return out;
+    }
+
+    function allNotes() {
+        var s = state.substrate || {}, out = [];
+        (s.projects || []).forEach(function (p) { (p.notes || []).forEach(function (n) { out.push(n); }); });
+        (s.routines || []).forEach(function (r) { (r.notes || []).forEach(function (n) { out.push(n); }); });
+        return out;
+    }
+    function trackNameMap() {
+        var s = state.substrate || {}, m = {};
+        (s.projects || []).forEach(function (p) { if (p.name && p.tag) m[p.name] = p.tag; });
+        (s.routines || []).forEach(function (r) { if (r.name && r.id) m[r.name] = r.id; });
+        return m;
+    }
+
+    function _capEditing() {
+        var a = document.activeElement;
+        return !!(a && a.classList && a.classList.contains('pipeline-cap__facet'));
+    }
+
+    function refreshCapStacks() {
+        var lis = document.querySelectorAll('[data-note-id]');
+        var byId = {};
+        allNotes().forEach(function (n) { byId[n.id] = n; });
+        for (var i = 0; i < lis.length; i++) {
+            var li = lis[i], n = byId[li.getAttribute('data-note-id')];
+            if (!n) continue;
+            var old = li.querySelector('.pipeline-caps');
+            if (n.capillaries && n.capillaries.length) {
+                var fresh = renderCapStack(n);
+                if (old) li.replaceChild(fresh, old); else li.appendChild(fresh);
+            } else if (old) { old.parentNode.removeChild(old); }
+        }
+    }
+
+    // Async model-pass seam. A runtime model (the root CueVault runtime when paired) sets window.CUE_MODELPASS
+    // = async (note, lockedCaps, tracks) -> [rich capillaries]. It UPGRADES the templated questions by
+    // facet key, never overrides a locked (clamped) cap, and degrades to [] (floor stands) when absent/slow.
+    function modelPassCapillaries(note, lockedCaps, tracks) {
+        if (!window.CUE_MODELPASS) return Promise.resolve([]);
+        try {
+            return Promise.resolve(window.CUE_MODELPASS(note, lockedCaps, tracks))
+                .then(function (r) { return Array.isArray(r) ? r : []; })
+                .catch(function () { return []; });
+        } catch (e) { return Promise.resolve([]); }
+    }
+    function runModelPass(tracks) {
+        if (!window.CUE_MODELPASS) return;                   // nothing to do until a runtime model is wired
+        allNotes().forEach(function (n) {
+            var locked = (n.capillaries || []).filter(function (c) { return c.lock; });
+            var lockedKeys = {};
+            locked.forEach(function (c) { lockedKeys[facetKey(c)] = 1; });
+            modelPassCapillaries(n, locked, tracks).then(function (rich) {
+                if (!rich.length) return;
+                var byKey = {};
+                (n.capillaries || []).forEach(function (c) { byKey[facetKey(c)] = c; });
+                rich.forEach(function (c) {
+                    var k = facetKey(c);
+                    if (lockedKeys[k]) return;               // never override a clamped cap
+                    c.author = c.author || 'model'; c.lock = false; c.ttl = CAP_TTL;
+                    byKey[k] = c;                            // upgrade the templated question (or add new)
+                });
+                var merged = Object.keys(byKey).map(function (k) { return byKey[k]; });
+                var sig = capSig(merged);
+                if (sig === n._capSig) return;
+                n.capillaries = merged; n._capSig = sig;
+                refreshCapStacks();
+                updateHeartbeatIndicator('model+');
+            });
+        });
+    }
+
+    function heartbeat() {
+        if (_isEditingNotes() || _capEditing()) return;      // never regen under an active edit
+        var tracks = trackNameMap();
+        var changed = false;
+        allNotes().forEach(function (n) {
+            var next = regenCaps(n, tracks);
+            var sig = capSig(next);
+            n.capillaries = next;                            // the pool is maintained every tick
+            if (sig !== n._capSig) { n._capSig = sig; changed = true; }   // DOM only when content changed
+        });
+        _beat++;
+        updateHeartbeatIndicator('regen');
+        if (changed) refreshCapStacks();
+        runModelPass(tracks);                                // async upgrade; no-op until a model is wired
+    }
+
+    function ensureHeartbeatIndicator() {
+        var el = document.getElementById('pipeline-heartbeat');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'pipeline-heartbeat';
+            el.className = 'pipeline-heartbeat';
+            document.body.appendChild(el);
+        }
+        return el;
+    }
+    function updateHeartbeatIndicator(tag) {
+        ensureHeartbeatIndicator().textContent =
+            '♥ heartbeat · ' + (HEARTBEAT_MS / 1000) + 's · ' + (tag || 'regen') + ' #' + _beat;
+    }
+
+    setInterval(heartbeat, HEARTBEAT_MS);
 
     function renderRoutines() {
         var s = state.substrate;
@@ -1237,6 +1472,8 @@
                 updated_at: nowISO()
             };
             appendNoteToSubstrate(note);
+            note.capillaries = deriveFloor(note.body, note.id, trackNameMap());   // mint the floor stack now
+            note._capSig = capSig(note.capillaries);
             cueEngine('POST', '/api/notes', { node_type: nodeType, node_id: nodeId, author: 'user', body: body });
             list.appendChild(renderNote(note));
             bodyField.value = '';

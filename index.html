@@ -9,7 +9,7 @@
          revalidated). Keep in step with index.html; bump on every deploy.
          Read it in the console with  MAESTRO_JS.version -->
     <script>
-      window.MAESTRO_JS = { version: "v0.6.27", built: "2026-12-21", view: "pipeline" };
+      window.MAESTRO_JS = { version: "v0.6.28", built: "2026-12-21", view: "pipeline" };
       console.log(
         "%c maestro-js " + window.MAESTRO_JS.version +
         " %c pipeline · " + window.MAESTRO_JS.built + " ",
@@ -160,6 +160,24 @@
         }
         .pipeline-cap__lock:hover { color: var(--text-primary, #222); border-color: #888; }
         .pipeline-cap.is-locked .pipeline-cap__lock { color: #b85d00; border-color: #b85d00; }
+        .pipeline-cap__facet:focus { outline: 1px solid rgba(74, 144, 217, 0.6); outline-offset: 1px; }
+        /* The heartbeat ran (backstage only): proof the pool regenerates every tick. */
+        .pipeline-heartbeat { display: none; }
+        body.substrate .pipeline-heartbeat {
+            display: block;
+            position: fixed;
+            right: 0.6rem;
+            bottom: 0.6rem;
+            z-index: 60;
+            pointer-events: none;
+            font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+            font-size: 0.6rem;
+            color: #b85d00;
+            opacity: 0.8;
+            background: rgba(127, 127, 127, 0.1);
+            padding: 0.15rem 0.45rem;
+            border-radius: 3px;
+        }
         body.substrate .pipeline-layout__main {
             max-width: none;
             padding: 1rem;
