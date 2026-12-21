@@ -9,7 +9,7 @@
          revalidated). Keep in step with index.html; bump on every deploy.
          Read it in the console with  MAESTRO_JS.version -->
     <script>
-      window.MAESTRO_JS = { version: "v0.6.28", built: "2026-12-21", view: "pipeline" };
+      window.MAESTRO_JS = { version: "v0.6.29", built: "2026-12-21", view: "pipeline" };
       console.log(
         "%c maestro-js " + window.MAESTRO_JS.version +
         " %c pipeline · " + window.MAESTRO_JS.built + " ",
@@ -161,22 +161,42 @@
         .pipeline-cap__lock:hover { color: var(--text-primary, #222); border-color: #888; }
         .pipeline-cap.is-locked .pipeline-cap__lock { color: #b85d00; border-color: #b85d00; }
         .pipeline-cap__facet:focus { outline: 1px solid rgba(74, 144, 217, 0.6); outline-offset: 1px; }
-        /* The heartbeat ran (backstage only): proof the pool regenerates every tick. */
-        .pipeline-heartbeat { display: none; }
-        body.substrate .pipeline-heartbeat {
-            display: block;
+        /* Persistent heartbeat band across the top -- the pool's pulse + the rate/temperature slider.
+           Always visible; flashes on each regen. Unlocked caps pulse in step (.is-fresh); locked stay still. */
+        body { padding-top: 24px; }
+        .pipeline-heartbeat {
             position: fixed;
-            right: 0.6rem;
-            bottom: 0.6rem;
+            top: 0; left: 0; right: 0;
             z-index: 60;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
             pointer-events: none;
             font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
             font-size: 0.6rem;
+            letter-spacing: 0.02em;
             color: #b85d00;
-            opacity: 0.8;
-            background: rgba(127, 127, 127, 0.1);
-            padding: 0.15rem 0.45rem;
-            border-radius: 3px;
+            background: rgba(184, 93, 0, 0.08);
+            border-bottom: 1px solid rgba(184, 93, 0, 0.18);
+        }
+        .pipeline-heartbeat.is-beat { animation: pipelineBeat 700ms ease-out; }
+        @keyframes pipelineBeat {
+            0% { background: rgba(184, 93, 0, 0.34); }
+            100% { background: rgba(184, 93, 0, 0.08); }
+        }
+        .pipeline-heartbeat__slider {
+            pointer-events: auto;
+            width: 90px;
+            height: 3px;
+            accent-color: #b85d00;
+            cursor: pointer;
+        }
+        .pipeline-cap.is-fresh { animation: pipelineCapFresh 700ms ease-out; }
+        @keyframes pipelineCapFresh {
+            0% { background: rgba(74, 144, 217, 0.22); }
+            100% { background: transparent; }
         }
         body.substrate .pipeline-layout__main {
             max-width: none;

@@ -503,9 +503,10 @@
     // the heartbeat can regenerate unlocked capillaries live; the async model-pass UPGRADES the templated
     // questions when a runtime model is wired. Every X seconds: regen all unlocked caps, clamp the locked
     // ones, and only touch the DOM when content actually changed (content-addressing -> stable = no churn).
-    var HEARTBEAT_MS = 10000;
+    var HEARTBEAT_MS = 30000;
     var CAP_TTL = 8;
     var _beat = 0;
+    var _nextAt = 0;
     var CAP_STOP = { The: 1, This: 1, That: 1, And: 1, But: 1, For: 1, You: 1, Our: 1, She: 1, Her: 1,
                      His: 1, They: 1, Them: 1, What: 1, When: 1, Where: 1, With: 1, How: 1, Why: 1,
                      Not: 1, Ties: 1 };
@@ -675,7 +676,9 @@
                 if (sig === n._capSig) return;
                 n.capillaries = merged; n._capSig = sig;
                 refreshCapStacks();
-                updateHeartbeatIndicator('model+');
+                flashUnlocked();
+                flashBand();
+                paintBand('model+');
             });
         });
     }
@@ -683,35 +686,96 @@
     function heartbeat() {
         if (_isEditingNotes() || _capEditing()) return;      // never regen under an active edit
         var tracks = trackNameMap();
-        var changed = false;
         allNotes().forEach(function (n) {
             var next = regenCaps(n, tracks);
-            var sig = capSig(next);
             n.capillaries = next;                            // the pool is maintained every tick
-            if (sig !== n._capSig) { n._capSig = sig; changed = true; }   // DOM only when content changed
+            n._capSig = capSig(next);
         });
         _beat++;
-        updateHeartbeatIndicator('regen');
-        if (changed) refreshCapStacks();
+        _nextAt = Date.now() + HEARTBEAT_MS;
+        refreshCapStacks();                                  // re-render every tick so the regen is VISIBLE
+        flashUnlocked();                                     // pulse the unlocked fields; locked stay still
+        flashBand();
+        paintBand('regen');
         runModelPass(tracks);                                // async upgrade; no-op until a model is wired
     }
 
-    function ensureHeartbeatIndicator() {
+    var HB_MIN = 10000, HB_MAX = 90000;          // interval bounds: hot (fast) .. cool (slow)
+    var _hbTimer = null;
+    function intervalFromTemp(t) { t = Math.max(0, Math.min(100, t)); return Math.round(HB_MAX - (t / 100) * (HB_MAX - HB_MIN)); }
+    function tempFromInterval(ms) { return Math.round((HB_MAX - ms) / (HB_MAX - HB_MIN) * 100); }
+
+    function ensureHeartbeatBand() {
         var el = document.getElementById('pipeline-heartbeat');
         if (!el) {
             el = document.createElement('div');
             el.id = 'pipeline-heartbeat';
             el.className = 'pipeline-heartbeat';
+            var label = document.createElement('span');
+            label.className = 'pipeline-heartbeat__label';
+            el.appendChild(label);
+            var slider = document.createElement('input');
+            slider.type = 'range';
+            slider.className = 'pipeline-heartbeat__slider';
+            slider.min = '0'; slider.max = '100'; slider.step = '1';
+            slider.value = String(tempFromInterval(HEARTBEAT_MS));
+            slider.title = 'update rate / generative temperature -- slide down for fewer updates (cooler)';
+            slider.setAttribute('aria-label', 'heartbeat rate / generative temperature');
+            slider.addEventListener('input', function () { setTemp(Number(slider.value)); });
+            el.appendChild(slider);
             document.body.appendChild(el);
         }
         return el;
     }
-    function updateHeartbeatIndicator(tag) {
-        ensureHeartbeatIndicator().textContent =
-            '♥ heartbeat · ' + (HEARTBEAT_MS / 1000) + 's · ' + (tag || 'regen') + ' #' + _beat;
+    function paintBand(tag) {
+        var el = ensureHeartbeatBand();
+        var remain = Math.max(0, Math.ceil((_nextAt - Date.now()) / 1000));
+        var lab = el.querySelector('.pipeline-heartbeat__label');
+        if (lab) lab.textContent =
+            '♥ heartbeat · every ' + Math.round(HEARTBEAT_MS / 1000) + 's · regen #' + _beat +
+            ' · next in ' + remain + 's' + (tag && tag !== 'regen' ? ' · ' + tag : '');
+    }
+    function flashBand() {
+        var el = ensureHeartbeatBand();
+        el.classList.remove('is-beat'); void el.offsetWidth; el.classList.add('is-beat');
+    }
+    // Pulse the unlocked caps so the regen is VISIBLE each tick (content may be identical -- the pulse IS the
+    // signal that it ran). Locked caps do not pulse: frozen is still, alive is moving.
+    function flashUnlocked() {
+        var items = document.querySelectorAll('.pipeline-cap:not(.is-locked)');
+        for (var i = 0; i < items.length; i++) {
+            var el = items[i];
+            el.classList.remove('is-fresh'); void el.offsetWidth; el.classList.add('is-fresh');
+        }
+    }
+    function restartHeartbeat() {
+        if (_hbTimer) clearInterval(_hbTimer);
+        _hbTimer = setInterval(heartbeat, HEARTBEAT_MS);
+    }
+    // The slider IS generative temperature: high = hot/frequent regen, low = cool/rare. window.CUE_TEMP
+    // (0..1) is exposed so the runtime model-pass can read the same dial as its sampling temperature.
+    function setTemp(t) {
+        HEARTBEAT_MS = intervalFromTemp(t);
+        window.CUE_TEMP = Math.max(0, Math.min(100, t)) / 100;
+        try { localStorage.setItem('pipeline-hb-temp', String(t)); } catch (e) {}
+        _nextAt = Date.now() + HEARTBEAT_MS;
+        restartHeartbeat();
+        paintBand('temp ' + Math.round(t));
     }
 
-    setInterval(heartbeat, HEARTBEAT_MS);
+    function startHeartbeat() {
+        var saved = null;
+        try { saved = localStorage.getItem('pipeline-hb-temp'); } catch (e) {}
+        if (saved !== null && saved !== '') HEARTBEAT_MS = intervalFromTemp(Number(saved));
+        window.CUE_TEMP = tempFromInterval(HEARTBEAT_MS) / 100;
+        _nextAt = Date.now() + HEARTBEAT_MS;
+        ensureHeartbeatBand();
+        paintBand();
+        restartHeartbeat();
+        setInterval(function () { paintBand(); }, 1000);     // the persistent countdown
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startHeartbeat);
+    else startHeartbeat();
 
     function renderRoutines() {
         var s = state.substrate;
