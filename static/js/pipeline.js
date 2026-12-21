@@ -309,6 +309,8 @@
 
         li.appendChild(row);
 
+        if (track.token) li.appendChild(renderTokenCard(track.token, 'substrate.json · projects'));
+
         // Notes panel (data-node-type=project, data-node-id=<tag>).
         var notesPanel = document.createElement('div');
         notesPanel.className = 'pipeline-notes pipeline-track__notes';
@@ -396,6 +398,83 @@
             + '<button type="button" class="pipeline-notes__delete" data-note-delete title="Delete note" aria-label="Delete note">&times;</button>';
         li.querySelector('.pipeline-notes__body').textContent = note.body;
         li.querySelector('.pipeline-notes__author-tag').textContent = '(' + note.author + ')';
+        if (note.capillaries && note.capillaries.length) {
+            li.appendChild(renderCapStack(note));
+        }
+        return li;
+    }
+
+    // The entry's `track` token -- the magnet -- shown in backstage: the fact, the color read out as its
+    // heat/recency/salience axes, the content id, ttl, author. Minted engine-side (bake_capillaries.py),
+    // rendered here. Provenance is the seam made uniform: which substrate array fed this slot.
+    function renderTokenCard(tok, provenance) {
+        var card = document.createElement('div');
+        card.className = 'pipeline-token';
+        var ax = tok.axes || {};
+        var prov = document.createElement('span');
+        prov.className = 'pipeline-token__prov';
+        prov.textContent = '‹ ' + provenance + ' ›';
+        var line = document.createElement('code');
+        line.textContent = tok.kind + ' · "' + tok.body + '"   '
+            + tok.value + ' = heat ' + ax.heat + ' · recency ' + ax.recency
+            + ' · salience ' + ax.salience
+            + '   id ' + String(tok.id || '').slice(0, 8) + '…'
+            + '   ttl ' + (tok.ttl === null ? 'salted' : tok.ttl)
+            + '   ' + tok.author;
+        card.appendChild(prov);
+        card.appendChild(line);
+        return card;
+    }
+
+    function renderCapStack(note) {
+        var ul = document.createElement('ul');
+        ul.className = 'pipeline-caps';
+        ul.setAttribute('data-caps', note.id || '');
+        var caps = note.capillaries || [];
+        for (var i = 0; i < caps.length; i++) {
+            ul.appendChild(renderCapItem(note, caps[i]));
+        }
+        return ul;
+    }
+
+    // A capillary = derived metadata one layer deep off the seed. Tap [lock] to SALT it: it stops decaying,
+    // flips to author=user (your correction), and drops out of regeneration -- the magnet re-polarizes
+    // around what you locked on the next heartbeat. The true re-mint (a new content id, since author IS
+    // content) happens engine-side; here we reflect the lock state the user set.
+    function renderCapItem(note, cap) {
+        var li = document.createElement('li');
+        li.className = 'pipeline-cap' + (cap.lock ? ' is-locked' : '');
+
+        var facet = document.createElement('span');
+        facet.className = 'pipeline-cap__facet';
+        facet.textContent = cap.body;
+        li.appendChild(facet);
+
+        var refEdge = (cap.edges || []).filter(function (e) { return e.rel === 'ref'; })[0];
+        if (refEdge) {                                   // a link capillary -> draw the magnet wire
+            var wire = document.createElement('span');
+            wire.className = 'pipeline-cap__wire';
+            wire.textContent = '──▶ ' + String(refEdge.to).slice(0, 12);
+            li.appendChild(wire);
+        }
+
+        var meta = document.createElement('span');
+        meta.className = 'pipeline-cap__meta';
+        meta.textContent = cap.lock ? 'salted · yours' : 'ttl ' + cap.ttl + ' · regenerates';
+        li.appendChild(meta);
+
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pipeline-cap__lock';
+        btn.textContent = cap.lock ? 'unlock' : 'lock';
+        btn.addEventListener('click', function () {
+            cap.lock = !cap.lock;
+            if (cap.lock) { cap.ttl = null; cap.author = 'user'; }
+            else { cap.ttl = 8; cap.author = 'pipeline'; }
+            var fresh = renderCapItem(note, cap);
+            if (li.parentNode) li.parentNode.replaceChild(fresh, li);
+        });
+        li.appendChild(btn);
         return li;
     }
 
@@ -505,6 +584,8 @@
         }
 
         li.appendChild(row);
+
+        if (r.token) li.appendChild(renderTokenCard(r.token, 'substrate.json · routines'));
 
         // Notes panel
         var notesPanel = document.createElement('div');

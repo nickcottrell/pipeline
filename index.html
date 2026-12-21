@@ -9,7 +9,7 @@
          revalidated). Keep in step with index.html; bump on every deploy.
          Read it in the console with  MAESTRO_JS.version -->
     <script>
-      window.MAESTRO_JS = { version: "v0.6.25", built: "2026-12-16", view: "pipeline" };
+      window.MAESTRO_JS = { version: "v0.6.26", built: "2026-12-21", view: "pipeline" };
       console.log(
         "%c maestro-js " + window.MAESTRO_JS.version +
         " %c pipeline · " + window.MAESTRO_JS.built + " ",
@@ -110,6 +110,56 @@
             margin-bottom: 0.25rem;
             font-weight: 600;
         }
+        /* The token card + capillary stack (backstage only). The entry's magnet, and the derived
+           metadata one layer deep off each seed; tap [lock] to salt a capillary. */
+        .pipeline-token { display: none; }
+        body.substrate .pipeline-token {
+            display: block;
+            font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+            font-size: 0.62rem;
+            line-height: 1.35;
+            opacity: 0.85;
+            margin: 0.2rem 0 0.15rem 1rem;
+            padding: 0.25rem 0.45rem;
+            border-inline-start: 2px solid var(--track-color, var(--routine-color, #888));
+            background: rgba(127, 127, 127, 0.06);
+        }
+        .pipeline-token__prov { display: block; color: #888; font-style: italic; margin-bottom: 0.1rem; }
+        .pipeline-caps { display: none; }
+        body.substrate .pipeline-caps {
+            display: block;
+            list-style: none;
+            margin: 0.15rem 0 0.25rem 1.6rem;
+            padding: 0;
+            font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+            font-size: 0.62rem;
+        }
+        .pipeline-cap {
+            display: flex;
+            align-items: baseline;
+            gap: 0.4rem;
+            padding: 0.06rem 0;
+            opacity: 0.85;
+        }
+        .pipeline-cap::before { content: "\25CB"; color: #888; }   /* open circle = unlocked/decaying */
+        .pipeline-cap.is-locked::before { content: "\1F512"; }      /* padlock = salted/yours */
+        .pipeline-cap.is-locked { opacity: 1; }
+        .pipeline-cap__facet { color: var(--text-primary, #222); }
+        .pipeline-cap__wire { color: var(--track-color, #4a90d9); font-weight: 600; }
+        .pipeline-cap__meta { color: #888; font-style: italic; }
+        .pipeline-cap__lock {
+            margin-inline-start: auto;
+            font: inherit;
+            font-size: 0.58rem;
+            border: 1px solid rgba(127, 127, 127, 0.4);
+            border-radius: 3px;
+            background: transparent;
+            color: #888;
+            cursor: pointer;
+            padding: 0 0.3rem;
+        }
+        .pipeline-cap__lock:hover { color: var(--text-primary, #222); border-color: #888; }
+        .pipeline-cap.is-locked .pipeline-cap__lock { color: #b85d00; border-color: #b85d00; }
         body.substrate .pipeline-layout__main {
             max-width: none;
             padding: 1rem;

@@ -115,7 +115,53 @@
           "author": "cue-vox",
           "body": "The dragon dozed at dawn — three hours of calm, no scorched curtains.",
           "created_at": "2026-05-27T10:00:00+00:00",
-          "updated_at": "2026-05-27T10:00:00+00:00"
+          "updated_at": "2026-05-27T10:00:00+00:00",
+          "capillaries": [
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#28FF28",
+              "body": "slug: the-dragon-dozed-at-dawn-three-hours-of-calm-no-scorched-cur",
+              "author": "pipeline",
+              "axes": {
+                "heat": 40,
+                "recency": 255,
+                "salience": 40
+              },
+              "id": "0aacd31a63db0d2727bcf2b1279c8e2732a0a4420257dfe43ac1ba0c50ee28a1",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "a1b2c3d4e5f60001"
+                }
+              ],
+              "at": "2026-05-27T10:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#14FF14",
+              "body": "kind: note",
+              "author": "pipeline",
+              "axes": {
+                "heat": 20,
+                "recency": 255,
+                "salience": 20
+              },
+              "id": "923ad50f8628d4281ab55219e0a266e2a93e0a788b9d07a50b0de5aab522221b",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "a1b2c3d4e5f60001"
+                }
+              ],
+              "at": "2026-05-27T10:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            }
+          ]
         },
         {
           "id": "a1b2c3d4e5f60002",
@@ -124,9 +170,72 @@
           "author": "user",
           "body": "lure it with gold at 9-12 tomorrow, same as today",
           "created_at": "2026-05-27T11:14:22+00:00",
-          "updated_at": "2026-05-27T11:14:22+00:00"
+          "updated_at": "2026-05-27T11:14:22+00:00",
+          "capillaries": [
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#28FF28",
+              "body": "slug: lure-it-with-gold-at-9-12-tomorrow-same-as-today",
+              "author": "pipeline",
+              "axes": {
+                "heat": 40,
+                "recency": 255,
+                "salience": 40
+              },
+              "id": "6b540535583336fbc7cd55544cda8b499d13c26c38291be29987120c157c6a0f",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "a1b2c3d4e5f60002"
+                }
+              ],
+              "at": "2026-05-27T11:14:22+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#14FF14",
+              "body": "kind: note",
+              "author": "pipeline",
+              "axes": {
+                "heat": 20,
+                "recency": 255,
+                "salience": 20
+              },
+              "id": "923ad50f8628d4281ab55219e0a266e2a93e0a788b9d07a50b0de5aab522221b",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "a1b2c3d4e5f60002"
+                }
+              ],
+              "at": "2026-05-27T11:14:22+00:00",
+              "lock": false,
+              "ttl": 8
+            }
+          ]
         }
-      ]
+      ],
+      "token": {
+        "v": 1,
+        "kind": "track",
+        "value": "#73FF73",
+        "body": "Tame the Dragon -- 45%",
+        "author": "pipeline",
+        "axes": {
+          "heat": 115,
+          "recency": 255,
+          "salience": 115
+        },
+        "id": "0707879257d3a20476a5003a654d7e0eec9749d8f9c3c1f9b1f17260d6e758fb",
+        "edges": [],
+        "at": null,
+        "lock": false,
+        "ttl": 8
+      }
     },
     {
       "tag": "garden-rebuild",
@@ -186,7 +295,75 @@
           "author": "cue-vox",
           "body": "Fed the mandrakes at the east bed — they only shrieked a little.",
           "created_at": "2026-05-26T19:30:00+00:00",
-          "updated_at": "2026-05-26T19:30:00+00:00"
+          "updated_at": "2026-05-26T19:30:00+00:00",
+          "capillaries": [
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#28FF28",
+              "body": "slug: fed-the-mandrakes-at-the-east-bed-they-only-shrieked-a-littl",
+              "author": "pipeline",
+              "axes": {
+                "heat": 40,
+                "recency": 255,
+                "salience": 40
+              },
+              "id": "6dcd784589a9760d9537d5ce4b10157bcc95753f6407a6147bff519486b3b02d",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "b2c3d4e5f6a70001"
+                }
+              ],
+              "at": "2026-05-26T19:30:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#14FF14",
+              "body": "kind: note",
+              "author": "pipeline",
+              "axes": {
+                "heat": 20,
+                "recency": 255,
+                "salience": 20
+              },
+              "id": "923ad50f8628d4281ab55219e0a266e2a93e0a788b9d07a50b0de5aab522221b",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "b2c3d4e5f6a70001"
+                }
+              ],
+              "at": "2026-05-26T19:30:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#3CFF5A",
+              "body": "entity: Fed",
+              "author": "pipeline",
+              "axes": {
+                "heat": 60,
+                "recency": 255,
+                "salience": 90
+              },
+              "id": "012742d4eac89f11947cbde79d319713fea2147d988ca3548cf8e8939c32ea32",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "b2c3d4e5f6a70001"
+                }
+              ],
+              "at": "2026-05-26T19:30:00+00:00",
+              "lock": false,
+              "ttl": 8
+            }
+          ]
         },
         {
           "id": "b2c3d4e5f6a70002",
@@ -195,7 +372,53 @@
           "author": "user",
           "body": "fairy-ring mushrooms ready to transplant this weekend if the moon holds",
           "created_at": "2026-05-27T07:45:11+00:00",
-          "updated_at": "2026-05-27T07:45:11+00:00"
+          "updated_at": "2026-05-27T07:45:11+00:00",
+          "capillaries": [
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#28FF28",
+              "body": "slug: fairy-ring-mushrooms-ready-to-transplant-this-weekend-if-the",
+              "author": "pipeline",
+              "axes": {
+                "heat": 40,
+                "recency": 255,
+                "salience": 40
+              },
+              "id": "e698f21c2f7ed9d9d10a9ad82082641293c77e409109ae84f3c7dd2ef52fb183",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "b2c3d4e5f6a70002"
+                }
+              ],
+              "at": "2026-05-27T07:45:11+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#14FF14",
+              "body": "kind: note",
+              "author": "pipeline",
+              "axes": {
+                "heat": 20,
+                "recency": 255,
+                "salience": 20
+              },
+              "id": "923ad50f8628d4281ab55219e0a266e2a93e0a788b9d07a50b0de5aab522221b",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "b2c3d4e5f6a70002"
+                }
+              ],
+              "at": "2026-05-27T07:45:11+00:00",
+              "lock": false,
+              "ttl": 8
+            }
+          ]
         },
         {
           "id": "b2c3d4e5f6a70003",
@@ -204,9 +427,72 @@
           "author": "user",
           "body": "still need to fetch the self-watering enchantment",
           "created_at": "2026-05-27T12:01:00+00:00",
-          "updated_at": "2026-05-27T12:01:00+00:00"
+          "updated_at": "2026-05-27T12:01:00+00:00",
+          "capillaries": [
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#28FF28",
+              "body": "slug: still-need-to-fetch-the-self-watering-enchantment",
+              "author": "pipeline",
+              "axes": {
+                "heat": 40,
+                "recency": 255,
+                "salience": 40
+              },
+              "id": "7bbd37ff24909540f769762562ea3687bba8e3b6d978c1273e2f7e80de79dfbf",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "b2c3d4e5f6a70003"
+                }
+              ],
+              "at": "2026-05-27T12:01:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#14FF14",
+              "body": "kind: note",
+              "author": "pipeline",
+              "axes": {
+                "heat": 20,
+                "recency": 255,
+                "salience": 20
+              },
+              "id": "923ad50f8628d4281ab55219e0a266e2a93e0a788b9d07a50b0de5aab522221b",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "b2c3d4e5f6a70003"
+                }
+              ],
+              "at": "2026-05-27T12:01:00+00:00",
+              "lock": false,
+              "ttl": 8
+            }
+          ]
         }
-      ]
+      ],
+      "token": {
+        "v": 1,
+        "kind": "track",
+        "value": "#4CFF4C",
+        "body": "Enchant the Garden -- 30%",
+        "author": "pipeline",
+        "axes": {
+          "heat": 76,
+          "recency": 255,
+          "salience": 76
+        },
+        "id": "edee7dbe71de7c7a448c6a8b4dfee40154fb235959c708b8958c6c419ba8415e",
+        "edges": [],
+        "at": null,
+        "lock": false,
+        "ttl": 8
+      }
     },
     {
       "tag": "novella-draft",
@@ -266,9 +552,116 @@
           "author": "cue-vox",
           "body": "Chapter 7 of the grimoire sealed itself Monday — the ink is behaving, momentum is real.",
           "created_at": "2026-05-25T22:00:00+00:00",
-          "updated_at": "2026-05-25T22:00:00+00:00"
+          "updated_at": "2026-05-25T22:00:00+00:00",
+          "capillaries": [
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#28FF28",
+              "body": "slug: chapter-7-of-the-grimoire-sealed-itself-monday-the-ink-is-be",
+              "author": "pipeline",
+              "axes": {
+                "heat": 40,
+                "recency": 255,
+                "salience": 40
+              },
+              "id": "e37a31f6fb15d136bb73de1bf8c803984461b89f19e9dc73f3cda2ee4ed3c8f9",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "c3d4e5f6a7b80001"
+                }
+              ],
+              "at": "2026-05-25T22:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#14FF14",
+              "body": "kind: note",
+              "author": "pipeline",
+              "axes": {
+                "heat": 20,
+                "recency": 255,
+                "salience": 20
+              },
+              "id": "923ad50f8628d4281ab55219e0a266e2a93e0a788b9d07a50b0de5aab522221b",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "c3d4e5f6a7b80001"
+                }
+              ],
+              "at": "2026-05-25T22:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#3CFF5A",
+              "body": "entity: Chapter",
+              "author": "pipeline",
+              "axes": {
+                "heat": 60,
+                "recency": 255,
+                "salience": 90
+              },
+              "id": "e518760e609940d2425a76fdcfcb64e92e591f58beae8a97cc12cb3ad7251a2d",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "c3d4e5f6a7b80001"
+                }
+              ],
+              "at": "2026-05-25T22:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#3CFF5A",
+              "body": "entity: Monday",
+              "author": "pipeline",
+              "axes": {
+                "heat": 60,
+                "recency": 255,
+                "salience": 90
+              },
+              "id": "5501cb91e14d27bbb2ebe7f409f0bf16b975f565d621c48bd28b1461eac287b3",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "c3d4e5f6a7b80001"
+                }
+              ],
+              "at": "2026-05-25T22:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            }
+          ]
         }
-      ]
+      ],
+      "token": {
+        "v": 1,
+        "kind": "track",
+        "value": "#99FF99",
+        "body": "Scribe the Spellbook -- 60%",
+        "author": "pipeline",
+        "axes": {
+          "heat": 153,
+          "recency": 255,
+          "salience": 153
+        },
+        "id": "0184e4b73ca41b1f9d18fe5609b7742252a54ab0275a6ce638a0cbc54b1637bc",
+        "edges": [],
+        "at": null,
+        "lock": false,
+        "ttl": 8
+      }
     },
     {
       "tag": "book-club-host",
@@ -328,7 +721,97 @@
           "author": "user",
           "body": "potion menu: moonshine cheese, two griffin salads, elf wine. Confirm the guest list by Friday.",
           "created_at": "2026-05-27T08:20:00+00:00",
-          "updated_at": "2026-05-27T08:20:00+00:00"
+          "updated_at": "2026-05-27T08:20:00+00:00",
+          "capillaries": [
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#28FF28",
+              "body": "slug: potion-menu-moonshine-cheese-two-griffin-salads-elf-wine-con",
+              "author": "pipeline",
+              "axes": {
+                "heat": 40,
+                "recency": 255,
+                "salience": 40
+              },
+              "id": "c10d62d46dff055269b73570ea04b31ae53f449684129ad0158b79458dae67cf",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "d4e5f6a7b8c90001"
+                }
+              ],
+              "at": "2026-05-27T08:20:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#14FF14",
+              "body": "kind: note",
+              "author": "pipeline",
+              "axes": {
+                "heat": 20,
+                "recency": 255,
+                "salience": 20
+              },
+              "id": "923ad50f8628d4281ab55219e0a266e2a93e0a788b9d07a50b0de5aab522221b",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "d4e5f6a7b8c90001"
+                }
+              ],
+              "at": "2026-05-27T08:20:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#3CFF5A",
+              "body": "entity: Confirm",
+              "author": "pipeline",
+              "axes": {
+                "heat": 60,
+                "recency": 255,
+                "salience": 90
+              },
+              "id": "0c95c20c1ed30d8e975b60039fcff7d6e56d93501cedd8f62b5a53def7af63eb",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "d4e5f6a7b8c90001"
+                }
+              ],
+              "at": "2026-05-27T08:20:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#3CFF5A",
+              "body": "entity: Friday",
+              "author": "pipeline",
+              "axes": {
+                "heat": 60,
+                "recency": 255,
+                "salience": 90
+              },
+              "id": "90ec50b3c371e639f652292ddd3edff812f57c66854505f48b90d23be0d7492c",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "d4e5f6a7b8c90001"
+                }
+              ],
+              "at": "2026-05-27T08:20:00+00:00",
+              "lock": false,
+              "ttl": 8
+            }
+          ]
         },
         {
           "id": "d4e5f6a7b8c90002",
@@ -337,9 +820,94 @@
           "author": "cue-vox",
           "body": "Riddles for the council — three so far, aim for five before the full moon.",
           "created_at": "2026-05-27T14:11:00+00:00",
-          "updated_at": "2026-05-27T14:11:00+00:00"
+          "updated_at": "2026-05-27T14:11:00+00:00",
+          "capillaries": [
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#28FF28",
+              "body": "slug: riddles-for-the-council-three-so-far-aim-for-five-before-the",
+              "author": "pipeline",
+              "axes": {
+                "heat": 40,
+                "recency": 255,
+                "salience": 40
+              },
+              "id": "65ccc38801bd312c6ac9772bb1a8da7176dc696a673d88f8b898f681298327c1",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "d4e5f6a7b8c90002"
+                }
+              ],
+              "at": "2026-05-27T14:11:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#14FF14",
+              "body": "kind: note",
+              "author": "pipeline",
+              "axes": {
+                "heat": 20,
+                "recency": 255,
+                "salience": 20
+              },
+              "id": "923ad50f8628d4281ab55219e0a266e2a93e0a788b9d07a50b0de5aab522221b",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "d4e5f6a7b8c90002"
+                }
+              ],
+              "at": "2026-05-27T14:11:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#3CFF5A",
+              "body": "entity: Riddles",
+              "author": "pipeline",
+              "axes": {
+                "heat": 60,
+                "recency": 255,
+                "salience": 90
+              },
+              "id": "36155dbb057138a2e6d8d9d756c9c07df2fdebb5e50f5ad0c564726639451b5d",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "d4e5f6a7b8c90002"
+                }
+              ],
+              "at": "2026-05-27T14:11:00+00:00",
+              "lock": false,
+              "ttl": 8
+            }
+          ]
         }
-      ]
+      ],
+      "token": {
+        "v": 1,
+        "kind": "track",
+        "value": "#33FF33",
+        "body": "Convene the Wizard Council -- 20%",
+        "author": "pipeline",
+        "axes": {
+          "heat": 51,
+          "recency": 255,
+          "salience": 51
+        },
+        "id": "f8bf0d71ea8af23bd9bf674b1c6d5a93c4bca154f435fad982004a14216f4d04",
+        "edges": [],
+        "at": null,
+        "lock": false,
+        "ttl": 8
+      }
     },
     {
       "tag": "closet-reset",
@@ -356,9 +924,94 @@
           "author": "cue-vox",
           "body": "Crystal ball at 95% clarity — the last smudge is just one more polish.",
           "created_at": "2026-05-20T16:00:00+00:00",
-          "updated_at": "2026-05-20T16:00:00+00:00"
+          "updated_at": "2026-05-20T16:00:00+00:00",
+          "capillaries": [
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#28FF28",
+              "body": "slug: crystal-ball-at-95-clarity-the-last-smudge-is-just-one-more",
+              "author": "pipeline",
+              "axes": {
+                "heat": 40,
+                "recency": 255,
+                "salience": 40
+              },
+              "id": "5050973ce9751e1c8f738f9fdcce73e020a563d37aa7151e135d16c465cc6a74",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "e5f6a7b8c9d00001"
+                }
+              ],
+              "at": "2026-05-20T16:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#14FF14",
+              "body": "kind: note",
+              "author": "pipeline",
+              "axes": {
+                "heat": 20,
+                "recency": 255,
+                "salience": 20
+              },
+              "id": "923ad50f8628d4281ab55219e0a266e2a93e0a788b9d07a50b0de5aab522221b",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "e5f6a7b8c9d00001"
+                }
+              ],
+              "at": "2026-05-20T16:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#3CFF5A",
+              "body": "entity: Crystal",
+              "author": "pipeline",
+              "axes": {
+                "heat": 60,
+                "recency": 255,
+                "salience": 90
+              },
+              "id": "0767d0ba192bb579613507c788332c7e01755f157ed2356298bf249ef1844a55",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "e5f6a7b8c9d00001"
+                }
+              ],
+              "at": "2026-05-20T16:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            }
+          ]
         }
-      ]
+      ],
+      "token": {
+        "v": 1,
+        "kind": "track",
+        "value": "#F2FFF2",
+        "body": "Polish the Crystal Ball -- 95%",
+        "author": "pipeline",
+        "axes": {
+          "heat": 242,
+          "recency": 255,
+          "salience": 242
+        },
+        "id": "d6e306c2d7bd32ddd0316d025e03645f2c3b6d96b78ba245ea8b728d520cbc8c",
+        "edges": [],
+        "at": null,
+        "lock": false,
+        "ttl": 8
+      }
     },
     {
       "tag": "volunteer-cycle",
@@ -367,7 +1020,24 @@
       "muted": true,
       "hex": "#D6CB51",
       "heat_histogram": [],
-      "notes": []
+      "notes": [],
+      "token": {
+        "v": 1,
+        "kind": "track",
+        "value": "#00FF00",
+        "body": "Train the Phoenix -- 0%",
+        "author": "pipeline",
+        "axes": {
+          "heat": 0,
+          "recency": 255,
+          "salience": 0
+        },
+        "id": "d5e0d101d6b5e1c353ed4f0802dfe83b0e9cd0158784ce74215c3671ba597ff8",
+        "edges": [],
+        "at": null,
+        "lock": false,
+        "ttl": 8
+      }
     }
   ],
   "bands": {
@@ -804,10 +1474,139 @@
           "author": "cue-vox",
           "body": "Two sessions logged this week — momentum holding. Wednesday committed, Friday open.",
           "created_at": "2026-05-26T20:00:00+00:00",
-          "updated_at": "2026-05-26T20:00:00+00:00"
+          "updated_at": "2026-05-26T20:00:00+00:00",
+          "capillaries": [
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#28FF28",
+              "body": "slug: two-sessions-logged-this-week-momentum-holding-wednesday-com",
+              "author": "pipeline",
+              "axes": {
+                "heat": 40,
+                "recency": 255,
+                "salience": 40
+              },
+              "id": "f61dc33d94f74378816dffaf88c864b5888cacbe6b58f720496258f22c654c5f",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "f7a8b9c0d1e20001"
+                }
+              ],
+              "at": "2026-05-26T20:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#14FF14",
+              "body": "kind: note",
+              "author": "pipeline",
+              "axes": {
+                "heat": 20,
+                "recency": 255,
+                "salience": 20
+              },
+              "id": "923ad50f8628d4281ab55219e0a266e2a93e0a788b9d07a50b0de5aab522221b",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "f7a8b9c0d1e20001"
+                }
+              ],
+              "at": "2026-05-26T20:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#3CFF5A",
+              "body": "entity: Two",
+              "author": "pipeline",
+              "axes": {
+                "heat": 60,
+                "recency": 255,
+                "salience": 90
+              },
+              "id": "eb6c79d1233bfa361520a48d462001083ca49bbf62133373f5fae11b1865b6da",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "f7a8b9c0d1e20001"
+                }
+              ],
+              "at": "2026-05-26T20:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#3CFF5A",
+              "body": "entity: Wednesday",
+              "author": "pipeline",
+              "axes": {
+                "heat": 60,
+                "recency": 255,
+                "salience": 90
+              },
+              "id": "dc65fa594a7946436fbe24afd73194787a818d56a1a1f2b44f6554f86ec0bfbe",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "f7a8b9c0d1e20001"
+                }
+              ],
+              "at": "2026-05-26T20:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#3CFF5A",
+              "body": "entity: Friday",
+              "author": "pipeline",
+              "axes": {
+                "heat": 60,
+                "recency": 255,
+                "salience": 90
+              },
+              "id": "90ec50b3c371e639f652292ddd3edff812f57c66854505f48b90d23be0d7492c",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "f7a8b9c0d1e20001"
+                }
+              ],
+              "at": "2026-05-26T20:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            }
+          ]
         }
       ],
-      "hex": "#51D6BE"
+      "hex": "#51D6BE",
+      "token": {
+        "v": 1,
+        "kind": "track",
+        "value": "#B4FF96",
+        "body": "Morning Spellcasting -- committed",
+        "author": "pipeline",
+        "axes": {
+          "heat": 180,
+          "recency": 255,
+          "salience": 150
+        },
+        "id": "100295e2738be31baf4501b483393db91054b68a9de621f3da8f28f84654fa09",
+        "edges": [],
+        "at": null,
+        "lock": false,
+        "ttl": 8
+      }
     },
     {
       "id": "r2walk12345678",
@@ -861,7 +1660,24 @@
         }
       ],
       "notes": [],
-      "hex": "#7CC242"
+      "hex": "#7CC242",
+      "token": {
+        "v": 1,
+        "kind": "track",
+        "value": "#B4FF96",
+        "body": "Feed the Unicorn -- done",
+        "author": "pipeline",
+        "axes": {
+          "heat": 180,
+          "recency": 255,
+          "salience": 150
+        },
+        "id": "e9683e16ea0974ef91fb3cc0e79d598dda79f943853a0eca850c54ce336129d3",
+        "edges": [],
+        "at": null,
+        "lock": false,
+        "ttl": 8
+      }
     },
     {
       "id": "r3dinner1234567",
@@ -922,10 +1738,95 @@
           "author": "user",
           "body": "Wednesday is pasta night — kid's request.",
           "created_at": "2026-05-27T09:00:00+00:00",
-          "updated_at": "2026-05-27T09:00:00+00:00"
+          "updated_at": "2026-05-27T09:00:00+00:00",
+          "capillaries": [
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#28FF28",
+              "body": "slug: wednesday-is-pasta-night-kid-s-request",
+              "author": "pipeline",
+              "axes": {
+                "heat": 40,
+                "recency": 255,
+                "salience": 40
+              },
+              "id": "9ddca2ec9b57cc9185d85e4b3c25cb4e2987ff0d217910068f2a4253276259e5",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "f7a8b9c0d1e20003"
+                }
+              ],
+              "at": "2026-05-27T09:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#14FF14",
+              "body": "kind: note",
+              "author": "pipeline",
+              "axes": {
+                "heat": 20,
+                "recency": 255,
+                "salience": 20
+              },
+              "id": "923ad50f8628d4281ab55219e0a266e2a93e0a788b9d07a50b0de5aab522221b",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "f7a8b9c0d1e20003"
+                }
+              ],
+              "at": "2026-05-27T09:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#3CFF5A",
+              "body": "entity: Wednesday",
+              "author": "pipeline",
+              "axes": {
+                "heat": 60,
+                "recency": 255,
+                "salience": 90
+              },
+              "id": "dc65fa594a7946436fbe24afd73194787a818d56a1a1f2b44f6554f86ec0bfbe",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "f7a8b9c0d1e20003"
+                }
+              ],
+              "at": "2026-05-27T09:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            }
+          ]
         }
       ],
-      "hex": "#E8743B"
+      "hex": "#E8743B",
+      "token": {
+        "v": 1,
+        "kind": "track",
+        "value": "#B4FF96",
+        "body": "Council Supper -- committed",
+        "author": "pipeline",
+        "axes": {
+          "heat": 180,
+          "recency": 255,
+          "salience": 150
+        },
+        "id": "febf4ce15b6a34b7da4eec39b69cb9a66c44fdb55194d43fd06bfe814301a84c",
+        "edges": [],
+        "at": null,
+        "lock": false,
+        "ttl": 8
+      }
     }
   ],
   "muted_routines": [
