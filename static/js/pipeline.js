@@ -777,6 +777,7 @@
         refreshCapStacks();                                  // re-render every tick so the regen is VISIBLE
         renderHorizon();                                     // recompose the horizon from the live pool
         flashHorizon();
+        renderVpool();                                       // the pool cloud breathes with the live variation
         flashUnlocked();                                     // pulse the unlocked fields; locked stay still
         flashBand();
         paintBand('regen');
@@ -1954,26 +1955,64 @@
         });
     }
 
-    // Push: mint a "take" — an immutable snapshot of the current surface. DUAL-MODE, like
-    // loadSubstrate: PAIRED, the take goes to YOUR node's vpool (POST /take) where it's warm,
-    // addressable, and citable by agents; UNPAIRED (the sample demo), it falls back to the
-    // local store (window.MaestroTakes / localStorage) so the shape still works off a shelf.
-    // The UI verb is always "Push"; "take" is the thing that gets captured.
+    // ---- the takes BANK: a push accumulates chained tokens into the pool ------------------------------
+    // A PUSH mints a TAKE -- a bundle of the pool's current tokens, each carrying its edges (the chain). The
+    // take is BANKED (localStorage; it outlives the burnable in-memory vpool, the durable layer's stand-in
+    // for the card). The POOL is the dedupe-by-id UNION across every banked take plus the live tokens: a
+    // content-addressed token shared across takes stays one node (the stable spine); the generated questions
+    // vary per beat, so each push banks slightly-different tokens and the pool ACCUMULATES the variation.
+    var TAKE_CAP = 60;
+    var _takeBank = [];
+    var _session = 's' + _hashStr(String(Date.now()) + Math.random()).toString(16);
+    function _loadBank() {
+        try { _takeBank = JSON.parse(localStorage.getItem('pipeline-takes') || '[]'); } catch (e) { _takeBank = []; }
+        if (!Array.isArray(_takeBank)) _takeBank = [];
+    }
+    function _saveBank() { try { localStorage.setItem('pipeline-takes', JSON.stringify(_takeBank.slice(-TAKE_CAP))); } catch (e) {} }
+    function _tokenId(t) { return t.id || _hashStr(t.kind + '|' + t.body + '|' + t.value + '|' + t.author).toString(16); }
+    function liveTokens() {
+        var s = state.substrate || {}, toks = [];
+        function fromNode(node) { if (node.token) toks.push(node.token); (node.notes || []).forEach(function (n) { (n.capillaries || []).forEach(function (c) { toks.push(c); }); }); }
+        (s.projects || []).forEach(fromNode);
+        (s.routines || []).forEach(fromNode);
+        return toks;
+    }
+    function mintTakeJS() {
+        var toks = liveTokens().map(function (t) {
+            return { kind: t.kind, body: t.body, value: t.value, axes: t.axes, author: t.author, edges: t.edges || [], lock: !!t.lock, ttl: t.ttl, id: _tokenId(t), at: t.at || null };
+        });
+        var ids = toks.map(function (t) { return t.id; }).sort();
+        return { v: 1, kind: 'take', take_id: 'tk_' + _hashStr(ids.join('')).toString(16), session: _session, seq: _takeBank.length, at: new Date().toISOString(), token_count: toks.length, tokens: toks };
+    }
+    function bankTake(take) { _takeBank.push(take); if (_takeBank.length > TAKE_CAP) _takeBank = _takeBank.slice(-TAKE_CAP); _saveBank(); }
+    function pooledTokens() {
+        var byId = {}, order = [];
+        function add(t) { var id = _tokenId(t); if (!byId[id]) { byId[id] = t; order.push(id); } else if (((t.axes || {}).heat || 0) > ((byId[id].axes || {}).heat || 0)) byId[id] = t; }
+        _takeBank.forEach(function (tk) { (tk.tokens || []).forEach(add); });   // the banked pool (chains preserved)
+        liveTokens().forEach(add);                                             // + the live, not-yet-pushed tokens
+        return order.map(function (id) { return byId[id]; });
+    }
+    _loadBank();
+
+    // Push: mint a chained token bundle, BANK it, then (dual-mode) snapshot the surface -- PAIRED to YOUR
+    // node's vpool (POST /take), UNPAIRED to the local store. The UI verb is always "Push".
     function pushTake() {
+        var take = mintTakeJS();                       // B: mint the chained bundle
+        bankTake(take);                                // and bank it -> the pool accumulates
+        renderVpool();
         if (cueToken()) {
             return fetch(NODE_URL + '/take', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cueToken() },
-                body: JSON.stringify({ surface: 'pipeline', substrate: state.substrate })
+                body: JSON.stringify({ surface: 'pipeline', substrate: state.substrate, take: take })
             }).then(function (r) { return r.json(); }).then(function (rec) {
                 if (!rec || !rec.slug) throw new Error((rec && rec.error) || 'push rejected');
                 window.dispatchEvent(new CustomEvent('cue:pushed', { detail: rec }));
                 return rec;
             });
         }
-        var take = window.MaestroTakes ? window.MaestroTakes.push(state.substrate, { source: 'pipeline-push' }) : null;
-        if (!take) return Promise.reject(new Error('take store unavailable'));
-        return Promise.resolve(take);
+        if (window.MaestroTakes) { try { window.MaestroTakes.push(state.substrate, { source: 'pipeline-push' }); } catch (e) {} }
+        return Promise.resolve({ slug: take.take_id, tokens: take.token_count, takes: _takeBank.length });
     }
 
     function wireSnapshotPush() {
@@ -1984,7 +2023,8 @@
             if (btn.disabled) return;
             btn.disabled = true;
             pushTake().then(function (rec) {
-                var where = cueToken() ? 'vpool · heat ' + (rec.heat != null ? rec.heat : '—') : 'local (sample)';
+                var where = cueToken() ? 'vpool · heat ' + (rec.heat != null ? rec.heat : '—')
+                    : 'bank ' + (rec.takes != null ? rec.takes : '—') + (rec.tokens != null ? ' · ' + rec.tokens + ' tokens' : '');
                 log().beat('pushed take · ' + rec.slug + ' → ' + where);
                 btn.textContent = 'Pushed ✓';
             }).catch(function (e) {
@@ -2176,34 +2216,40 @@
     // dates, projects, and the cleaned holding tokens. Arranged BY HEAT (hottest reads biggest/boldest),
     // but the temperature is NEVER shown -- it's irrelevant to the user. Deduped. Gets richer as the pool
     // accumulates (drop the schedule gem -> it mints a bunch -> the cloud fills; more over time -> better).
+    // A capillary's facet value is the fact; slug/kind are noise. A track token is its name.
+    function _tokenLabel(t) {
+        var b = String(t.body || '');
+        if (t.kind === 'track') return b.replace(/\s*--\s*\d+%\s*$/, '');
+        if (t.kind === 'capillary') {
+            var i = b.indexOf(':'); var pre = b.slice(0, i).trim();
+            if (pre === 'slug' || pre === 'kind') return '';
+            return b.slice(i + 1).trim();
+        }
+        return b;
+    }
+    // The V-Pool IS the pool: the dedupe-by-id union of every banked take + the live tokens, as a heat-sized
+    // tag cloud of facts (questions, links, dates, tracks). It grows as pushes bank varying question-tokens.
     function renderVpool() {
         var sec = document.querySelector('[data-vpool]');
         if (!sec) return;
-        if (!cueToken()) { sec.hidden = true; return; }   // paired data only
         sec.hidden = false;
         var status = sec.querySelector('[data-vpool-status]');
         var list = sec.querySelector('[data-vpool-list]');
         var empty = sec.querySelector('[data-vpool-empty]');
-        var s = state.substrate || {}, bands = s.bands || {}, tags = [], seen = {};
-        function add(text, heat) {
-            text = _human(text); if (!text) return;
-            var k = text.toLowerCase();
+        var tags = [], seen = {};
+        pooledTokens().forEach(function (t) {
+            var text = _human(_tokenLabel(t)); if (!text) return;
+            var heat = (t.axes || {}).heat || 0, k = text.toLowerCase();
             if (seen[k]) { if (heat > seen[k].heat) seen[k].heat = heat; return; }   // dedupe, keep hottest
             var o = { text: text, heat: heat }; seen[k] = o; tags.push(o);
-        }
-        ['this_week', 'next_week', 'near', 'mid'].forEach(function (k) {
-            ((bands[k] && bands[k].items) || []).forEach(function (it) { if (it && it.title) add(it.title + (it.conflict ? ' ⚠' : ''), 100 - Math.min(85, (it.days_out || 0) * 3)); });
         });
-        (s.horizon || []).forEach(function (h) { if (h && h.title) add(h.title, 15); });
-        (s.projects || []).forEach(function (p) { if (p && p.name && !p.muted) add(p.name, p.completion || 0); });
-        (s.youre_holding || []).forEach(function (tok) { var c = _holdClean(tok); if (c) add(c, tok.temperature || 0); });
         tags.sort(function (a, b) { return b.heat - a.heat; });   // heat orders + sizes; the number is never shown
         list.innerHTML = '';
-        if (!tags.length) { empty.hidden = false; if (status) status.textContent = 'live · empty'; return; }
-        empty.hidden = true;
-        if (status) status.textContent = 'live · ' + tags.length;
+        if (!tags.length) { if (empty) empty.hidden = false; if (status) status.textContent = 'live · empty'; return; }
+        if (empty) empty.hidden = true;
+        if (status) status.textContent = 'live · ' + tags.length + ' · ' + _takeBank.length + ' takes';
         list.style.cssText = 'display:flex;flex-wrap:wrap;gap:0.3rem 0.7rem;align-items:baseline;list-style:none;padding:0;margin:0;';
-        tags.slice(0, 48).forEach(function (t) {
+        tags.slice(0, 64).forEach(function (t) {
             var h = Math.max(0, Math.min(100, t.heat));
             var li = document.createElement('li');
             li.className = 'pipeline-vpool__tag';
