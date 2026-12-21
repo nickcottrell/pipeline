@@ -694,6 +694,8 @@
         _beat++;
         _nextAt = Date.now() + HEARTBEAT_MS;
         refreshCapStacks();                                  // re-render every tick so the regen is VISIBLE
+        renderHorizon();                                     // recompose the horizon from the live pool
+        flashHorizon();
         flashUnlocked();                                     // pulse the unlocked fields; locked stay still
         flashBand();
         paintBand('regen');
@@ -747,6 +749,11 @@
             var el = items[i];
             el.classList.remove('is-fresh'); void el.offsetWidth; el.classList.add('is-fresh');
         }
+    }
+    function flashHorizon() {
+        var t = document.querySelector('[data-horizon-text]');
+        if (!t) return;
+        t.classList.remove('is-fresh'); void t.offsetWidth; t.classList.add('is-fresh');
     }
     function restartHeartbeat() {
         if (_hbTimer) clearInterval(_hbTimer);
@@ -1153,40 +1160,86 @@
     // near/mid/long shape + what you're working on. If the sandbox has composed a grounded prose pass
     // (substrate.position), PREFER it -- but that pass is async + optional, so a flaky/absent model just
     // leaves the base standing. Degrade by construction: the model only ever UPGRADES, never breaks.
+    // ---- HORIZON, recomposed from the POOL ------------------------------------------------------------
+    // The horizon is no longer a static field -- it is composed from the live token pool every heartbeat.
+    // Dated tokens bucket into near/week/month; the hot magnets become "working on"; the stickiest open
+    // questions (the chain-hooks) surface as "open", each resolving to the rich track it points at. Future-
+    // focused, with a short recent-history intro. Deterministic base; the model-pass prose (s.position) wins.
+    function trackNameById(id) {
+        var s = state.substrate || {}, hit = null;
+        (s.projects || []).forEach(function (p) { if (p.tag === id) hit = p.name; });
+        (s.routines || []).forEach(function (r) { if (r.id === id) hit = r.name; });
+        return hit;
+    }
+    function poolMagnets() {
+        var s = state.substrate || {}, out = [];
+        (s.projects || []).forEach(function (p) { if (p && p.name && !p.muted && p.token) out.push({ name: p.name, heat: (p.token.axes || {}).heat || 0 }); });
+        (s.routines || []).forEach(function (r) { if (r && r.name && r.token) out.push({ name: r.name, heat: (r.token.axes || {}).heat || 0 }); });
+        return out.sort(function (a, b) { return b.heat - a.heat; });
+    }
+    function poolDated(now) {
+        var s = state.substrate || {}, out = [], bands = s.bands || {};
+        ['this_week', 'next_week', 'near', 'mid'].forEach(function (k) {
+            (((bands[k] || {}).items) || []).forEach(function (it) {
+                if (it && it.title) out.push({ title: it.title, date: it.date, time: it.time, days_out: (typeof it.days_out === 'number' ? it.days_out : null) });
+            });
+        });
+        (s.horizon || []).forEach(function (h) { if (h && h.title) out.push({ title: h.title, date: h.date, days_out: 99 }); });
+        allNotes().forEach(function (n) {               // the pool's OWN dated tokens (date: capillaries)
+            (n.capillaries || []).forEach(function (c) {
+                if (String(c.body || '').indexOf('date: ') === 0)
+                    out.push({ title: (n.body || '').slice(0, 44), date: c.body.slice(6).trim(), days_out: null });
+            });
+        });
+        out.forEach(function (e) {
+            if (e.days_out == null) { var t = Date.parse((e.date || '') + 'T' + (e.time || '00:00')); e.days_out = isNaN(t) ? 99 : Math.round((t - now) / 86400000); }
+        });
+        return out;
+    }
+    function poolQuestions() {
+        var out = [];
+        allNotes().forEach(function (n) {
+            (n.capillaries || []).forEach(function (c) {
+                if (String(c.body || '').indexOf('ask: ') !== 0) return;
+                var ref = (c.edges || []).filter(function (e) { return e.rel === 'ref'; })[0];
+                out.push({ q: c.body.slice(5).trim(), lock: c.lock ? 1 : 0, sal: (c.axes || {}).salience || 0, ref: ref ? ref.to : null });
+            });
+        });
+        // user-signal (locked) first, then chain-bearing questions, then stickiest
+        return out.sort(function (a, b) { return (b.lock - a.lock) || ((b.ref ? 1 : 0) - (a.ref ? 1 : 0)) || (b.sal - a.sal); });
+    }
+    function composeHorizonFromPool(now) {
+        var evs = poolDated(now), near = [], week = [], month = [];
+        evs.forEach(function (e) { var d = e.days_out; if (d <= 0) near.push(e); else if (d <= 6) week.push(e); else if (d <= 31) month.push(e); });
+        var mags = poolMagnets(), qs = poolQuestions();
+        var nd = new Date(now), hr = nd.getHours();
+        var part = hr < 5 ? 'Late night' : hr < 12 ? 'Morning' : hr < 17 ? 'Afternoon' : hr < 21 ? 'Evening' : 'Night';
+        var lines = [];
+        var notes = allNotes().filter(function (n) { return n.created_at; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; });
+        if (notes.length) lines.push('Lately — ' + (notes[0].body || '').slice(0, 60) + '.');     // short recent intro
+        lines.push(part + ', ' + nd.toLocaleDateString(undefined, { weekday: 'long' }) +
+            (near.length ? ' — right now: ' + near.map(function (e) { return e.title; }).join(' · ')
+                         : ' — nothing on the clock right now') + '.');
+        if (week.length) lines.push('This week — ' + week.map(function (e) { return e.title; }).join(' · ') + '.');
+        if (month.length) lines.push('This month — ' + month.map(function (e) { return e.title; }).join(' · ') + '.');
+        if (mags.length) lines.push('Working on — ' + mags.slice(0, 6).map(function (m) { return m.name; }).join(' · ') + '.');
+        if (qs.length) lines.push('Open — ' + qs.slice(0, 2).map(function (q) {
+            var who = q.ref ? trackNameById(q.ref) : null;
+            return q.q + (who ? ' → ' + who : '');
+        }).join(' · '));
+        return lines;
+    }
+
     function renderHorizon() {
         var s = state.substrate || {};
         var section = document.querySelector('[data-horizon-section]');
         var text = document.querySelector('[data-horizon-text]');
         if (!section || !text) return;
-        // THE MODEL PASS (async upgrade) -- prefer it whenever it's present + non-empty.
-        var prose = typeof s.position === 'string' ? s.position.trim() : '';
+        var prose = typeof s.position === 'string' ? s.position.trim() : '';   // model-pass prose still wins
         if (prose) { section.hidden = false; text.textContent = prose; return; }
-        // THE DETERMINISTIC BASE.
-        var now = Date.now(), bands = s.bands || {}, evs = [];
-        ['this_week', 'next_week', 'near', 'mid'].forEach(function (k) {
-            ((bands[k] && bands[k].items) || []).forEach(function (it) { if (it && it.title) evs.push(it); });
-        });
-        (s.horizon || []).forEach(function (h) { if (h && h.title) evs.push({ title: h.title, date: h.date, days_out: 99 }); });
-        var active = (s.projects || []).filter(function (p) { return p && p.name && !p.muted; }).map(function (p) { return p.name; });
-        if (!evs.length && !active.length) { section.hidden = true; return; }
+        var lines = composeHorizonFromPool(Date.now());
+        if (!lines.length) { section.hidden = true; return; }
         section.hidden = false;
-        function dOut(e) {
-            if (typeof e.days_out === 'number') return e.days_out;
-            var t = Date.parse((e.date || '') + 'T' + (e.time || '00:00'));
-            return isNaN(t) ? 99 : Math.round((t - now) / 86400000);
-        }
-        function lbl(e) { return e.title + (e.conflict ? ' ⚠' : ''); }
-        var near = [], week = [], month = [];
-        evs.forEach(function (e) { var d = dOut(e); if (d <= 0) near.push(e); else if (d <= 6) week.push(e); else if (d <= 31) month.push(e); });
-        var nd = new Date(now), hr = nd.getHours();
-        var part = hr < 5 ? 'Late night' : hr < 12 ? 'Morning' : hr < 17 ? 'Afternoon' : hr < 21 ? 'Evening' : 'Night';
-        var lines = [];
-        lines.push(part + ', ' + nd.toLocaleDateString(undefined, { weekday: 'long' }) +
-            (near.length ? ' — right now: ' + near.map(function (e) { return lbl(e) + (e.time ? ' (' + _relWhen(e.date, e.time, now) + ')' : ''); }).join(' · ')
-                         : ' — nothing on the clock right now') + '.');
-        if (week.length) lines.push('This week — ' + week.map(lbl).join(' · ') + '.');
-        if (month.length) lines.push('This month — ' + month.map(lbl).join(' · ') + '.');
-        if (active.length) lines.push('Working on — ' + active.slice(0, 6).join(' · ') + '.');
         text.innerHTML = lines.map(function (l) {
             return String(l).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         }).join('<br>');

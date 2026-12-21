@@ -9,7 +9,7 @@
          revalidated). Keep in step with index.html; bump on every deploy.
          Read it in the console with  MAESTRO_JS.version -->
     <script>
-      window.MAESTRO_JS = { version: "v0.6.29", built: "2026-12-21", view: "pipeline" };
+      window.MAESTRO_JS = { version: "v0.6.30", built: "2026-12-21", view: "pipeline" };
       console.log(
         "%c maestro-js " + window.MAESTRO_JS.version +
         " %c pipeline · " + window.MAESTRO_JS.built + " ",
@@ -194,6 +194,7 @@
             cursor: pointer;
         }
         .pipeline-cap.is-fresh { animation: pipelineCapFresh 700ms ease-out; }
+        [data-horizon-text].is-fresh { animation: pipelineCapFresh 700ms ease-out; }
         @keyframes pipelineCapFresh {
             0% { background: rgba(74, 144, 217, 0.22); }
             100% { background: transparent; }
