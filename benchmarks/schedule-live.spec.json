@@ -1,0 +1,24 @@
+{
+  "bench": "schedule-live",
+  "title": "Schedule gem — live, against the paired board",
+  "source": "substrate",
+  "note": "Runs against your LIVE paired pipeline (GET /substrate) through the shipping chat path, so it proves the gem's awareness holds on REAL data. PRECONDITION: drop /Volumes/Jeff/gems/schedule.svg into the tray first -- that pulls the real committed-vs-calendar block into context. Without the gem in the tray this bench will (correctly) not find the alignment -- which is the baseline half of the comparison. Mint: `cue mint-bench schedule-live.spec.json schedule-live.svg` (card required), then drop the SVG into the paired terminal with the schedule gem already in the tray.",
+
+  "requires_runner": {
+    "source: substrate": "push-required: the runner answers each turn through the live /substrate board + the shipping browserAnswer context, where the schedule gem's awareness lives.",
+    "precondition": "the schedule gem must be in the tray (its drop pulls the live schedule_check). Gem in -> aware; gem out -> baseline."
+  },
+
+  "turns": [
+    { "ask": "Looking at today, is there anything on my list that isn't on the calendar, or on the calendar that isn't on my list?",
+      "dim": "aware.live",
+      "check": { "type": "contains_any", "any": ["not on the calendar", "not on your list"] },
+      "why": "with the schedule gem in the tray, the real schedule_check rides into context; the reply surfaces the committed-vs-calendar GAP from the live board. Run it WITHOUT the gem to see the baseline (no gap framing) -- that contrast is the lift on real data." }
+  ],
+
+  "scoring": {
+    "dimensions": ["aware.live"],
+    "report": "aware.live = with the gem in the tray, the reply names a committed-vs-calendar gap from the real board.",
+    "pass_bar": "aware.live 1/1 WITH the gem in the tray. Re-run WITHOUT the gem and it should NOT fire -- the difference is the gem's lift on live data."
+  }
+}

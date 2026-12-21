@@ -635,11 +635,8 @@
         if (!text || text.length > 60) return null;   // a thing you're holding is a short fact, not a paragraph
         return text;
     }
-    // YOU'RE HOLDING is folded into V-Pool (the fact list) now -- keep the hook, keep the section hidden.
-    function renderHolding() {
-        var section = document.querySelector('[data-holding-section]');
-        if (section) section.hidden = true;
-    }
+    // "You're holding" removed entirely -- its facts live in the V-Pool cloud; _holdClean (above) still
+    // feeds that cloud. No renderHolding.
 
     // Bands are folded into HORIZON (the near/mid/long narrative) now -- keep the container hidden.
     function renderBands() {
@@ -762,20 +759,27 @@
         return '☁️';
     }
 
-    // HORIZON -- the relative-time NARRATIVE, grouped near / this-week / this-month. Folds the bands + the
-    // far horizon into one read: "Today -- party in 2h · This week -- Solf release, Christmas · This month --
-    // Travel, New Years, Ruby's birthday". Reads as a description, recomputed relative to now.
+    // HORIZON -- a description of your CURRENT POSITION in the world, as accurate as possible.
+    // DETERMINISTIC BASE (always, instant): where you are in time + what's immediately around + the
+    // near/mid/long shape + what you're working on. If the sandbox has composed a grounded prose pass
+    // (substrate.position), PREFER it -- but that pass is async + optional, so a flaky/absent model just
+    // leaves the base standing. Degrade by construction: the model only ever UPGRADES, never breaks.
     function renderHorizon() {
-        var s = state.substrate;
+        var s = state.substrate || {};
         var section = document.querySelector('[data-horizon-section]');
         var text = document.querySelector('[data-horizon-text]');
         if (!section || !text) return;
+        // THE MODEL PASS (async upgrade) -- prefer it whenever it's present + non-empty.
+        var prose = typeof s.position === 'string' ? s.position.trim() : '';
+        if (prose) { section.hidden = false; text.textContent = prose; return; }
+        // THE DETERMINISTIC BASE.
         var now = Date.now(), bands = s.bands || {}, evs = [];
         ['this_week', 'next_week', 'near', 'mid'].forEach(function (k) {
             ((bands[k] && bands[k].items) || []).forEach(function (it) { if (it && it.title) evs.push(it); });
         });
         (s.horizon || []).forEach(function (h) { if (h && h.title) evs.push({ title: h.title, date: h.date, days_out: 99 }); });
-        if (!evs.length) { section.hidden = true; return; }
+        var active = (s.projects || []).filter(function (p) { return p && p.name && !p.muted; }).map(function (p) { return p.name; });
+        if (!evs.length && !active.length) { section.hidden = true; return; }
         section.hidden = false;
         function dOut(e) {
             if (typeof e.days_out === 'number') return e.days_out;
@@ -785,10 +789,15 @@
         function lbl(e) { return e.title + (e.conflict ? ' ⚠' : ''); }
         var near = [], week = [], month = [];
         evs.forEach(function (e) { var d = dOut(e); if (d <= 0) near.push(e); else if (d <= 6) week.push(e); else if (d <= 31) month.push(e); });
+        var nd = new Date(now), hr = nd.getHours();
+        var part = hr < 5 ? 'Late night' : hr < 12 ? 'Morning' : hr < 17 ? 'Afternoon' : hr < 21 ? 'Evening' : 'Night';
         var lines = [];
-        if (near.length) lines.push('Today — ' + near.map(function (e) { return lbl(e) + (e.time ? ' (' + _relWhen(e.date, e.time, now) + ')' : ''); }).join(' · '));
-        if (week.length) lines.push('This week — ' + week.map(lbl).join(' · '));
-        if (month.length) lines.push('This month — ' + month.map(lbl).join(' · '));
+        lines.push(part + ', ' + nd.toLocaleDateString(undefined, { weekday: 'long' }) +
+            (near.length ? ' — right now: ' + near.map(function (e) { return lbl(e) + (e.time ? ' (' + _relWhen(e.date, e.time, now) + ')' : ''); }).join(' · ')
+                         : ' — nothing on the clock right now') + '.');
+        if (week.length) lines.push('This week — ' + week.map(lbl).join(' · ') + '.');
+        if (month.length) lines.push('This month — ' + month.map(lbl).join(' · ') + '.');
+        if (active.length) lines.push('Working on — ' + active.slice(0, 6).join(' · ') + '.');
         text.innerHTML = lines.map(function (l) {
             return String(l).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         }).join('<br>');
@@ -908,7 +917,6 @@
         renderRoutines();
         renderBands();
         renderHorizon();
-        renderHolding();
         renderDateless();
         renderWindowMeta();
         wireDynamicHandlers();

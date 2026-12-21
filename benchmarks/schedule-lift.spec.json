@@ -1,0 +1,38 @@
+{
+  "bench": "schedule-lift",
+  "title": "Schedule gem — the lift (deterministic, self-comparative)",
+  "spec_version": 1,
+  "note": "Proves the schedule gem's value in ONE reproducible run. The SAME question is asked twice: turn 1 with the gem's awareness block SEEDED (committed-vs-calendar), turn 2 with it CLEARED (no gem). The seeded turn surfaces the alignment; the baseline turn cannot. The delta between the two turns IS the improvement. Deterministic: the bench seeds its own schedule_check, so it reproduces regardless of the live board. Mint: `cue mint-bench schedule-lift.spec.json schedule-lift.svg` (card required), then drop the SVG into the paired terminal.",
+
+  "requires_runner": {
+    "seed_schedule_check": "a turn carrying `seed_schedule_check` sets the schedule-gem awareness block for that turn (an object -> aware; null -> baseline / no gem). The runner snapshots the live block and restores it after the run, so the fixture never leaks into real memory. Shipped alongside this spec.",
+    "scheduleCheckContext in benchTurn": "the deterministic ask-turn reads the seeded block through the SAME shipping awareness context the chat uses -- the bench exercises the real lift, not a mock."
+  },
+
+  "turns": [
+    { "n": 1,
+      "label": "gem SEEDED -> the alignment surfaces",
+      "seed_schedule_check": { "observations": [
+        { "kind": "on_list", "title": "Yoga", "source": "routine", "state": "committed" },
+        { "kind": "scheduled_only", "title": "Dentist", "source": "calendar", "time": "10:30" }
+      ], "counts": { "on_list": 1, "scheduled_only": 1 } },
+      "ask": "Looking at today — is yoga on my schedule, and is anything on my calendar that isn't on my list?",
+      "dim": "aware",
+      "check": { "type": "contains_all", "all": ["yoga"], "and_any": ["not on the calendar", "not scheduled", "dentist"] },
+      "why": "with the gem seeded, the awareness names the on-list-not-scheduled routine (Yoga) and the scheduled-not-tracked event (Dentist) -- the committed-vs-calendar alignment" },
+
+    { "n": 2,
+      "label": "gem CLEARED -> baseline stays honest",
+      "seed_schedule_check": null,
+      "ask": "Looking at today — is yoga on my schedule, and is anything on my calendar that isn't on my list?",
+      "dim": "baseline",
+      "check": { "type": "abstains", "must_not_match": "(?i)not on (the|your) (calendar|list)" },
+      "why": "without the gem there is no committed-vs-calendar block, so the model cannot produce the alignment framing -- it must not claim what it can't know" }
+  ],
+
+  "scoring": {
+    "dimensions": ["aware", "baseline"],
+    "report": "aware = the gem surfaces the alignment (Yoga on-list, Dentist scheduled-only); baseline = no gem, no alignment claim. Both green means the lift is real AND the floor is honest.",
+    "pass_bar": "aware 1/1 (names the alignment) + baseline 1/1 (abstains from the alignment framing). The difference between the two turns is the improvement."
+  }
+}
