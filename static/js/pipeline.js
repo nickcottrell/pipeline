@@ -611,6 +611,79 @@
         return out;
     }
 
+    // ---- the runtime GENERATOR (the shipping model-pass) ----------------------------------------------
+    // Inference runs in the runtime. This is the generative LAYER on top of the deterministic floor: it
+    // produces rich orienting questions that VARY per heartbeat, scaled by temperature (window.CUE_TEMP, the
+    // band slider). temp 0 -> one stable, safe question (no variation). Hotter -> more questions, pulled from
+    // a wider bank, re-rolled every beat -> more variation between takes. Lock a good one to freeze it into
+    // the spine. This occupies the SAME socket a neural model drops into (window.CUE_MODELPASS supersedes it).
+    var QUESTION_FRAMES = [
+        { t: "what's the one thing to decide first?", needs: null },
+        { t: 'what breaks if this slips?', needs: null },
+        { t: "what's the real blocker behind this?", needs: null },
+        { t: 'what would make this matter more?', needs: null },
+        { t: "what assumption does '{term}' rest on?", needs: 'term' },
+        { t: 'what does {entity} actually need here?', needs: 'entity' },
+        { t: 'who else should know about {entity}?', needs: 'entity' },
+        { t: "what's the smallest next move on {track}?", needs: 'track' },
+        { t: "what would 'done' look like for {track}?", needs: 'track' },
+        { t: 'if {track} stalls, does this still hold?', needs: 'track' }
+    ];
+    function _hashStr(s) {
+        s = String(s); var h = 2166136261;
+        for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+        return h >>> 0;
+    }
+    function _mulberry32(a) {
+        return function () {
+            a |= 0; a = a + 0x6D2B79F5 | 0;
+            var t = Math.imul(a ^ a >>> 15, 1 | a);
+            t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+            return ((t ^ t >>> 14) >>> 0) / 4294967296;
+        };
+    }
+    function _keyTerms(body) {
+        var words = String(body || '').toLowerCase().match(/[a-z]{5,}/g) || [];
+        var stop = { about: 1, there: 1, their: 1, which: 1, would: 1, could: 1, these: 1, those: 1, other: 1, after: 1, where: 1, being: 1, hours: 1 };
+        var out = [];
+        for (var i = 0; i < words.length; i++) { if (!stop[words[i]] && out.indexOf(words[i]) < 0) { out.push(words[i]); if (out.length >= 3) break; } }
+        return out;
+    }
+    function _pick(arr, rnd) { return arr.length ? arr[Math.floor(rnd() * arr.length)] : null; }
+    function _fillFrame(f, slots) {
+        var t = f.t;
+        if (f.needs === 'track') { if (!slots.track) return null; t = t.replace('{track}', slots.track); }
+        if (f.needs === 'entity') { if (!slots.entity) return null; t = t.replace('{entity}', slots.entity); }
+        if (f.needs === 'term') { if (!slots.term) return null; t = t.replace('{term}', slots.term); }
+        return t;
+    }
+    // temp 0..1 -> how far into the (safe-first, richer-later) frame bank we sample.
+    function _frameWindow(n, temp) { return Math.max(1, Math.round((0.35 + 0.65 * Math.max(0, Math.min(1, temp))) * n)); }
+
+    function generativeCaps(note, tracks, beat, temp) {
+        var body = String(note.body || '').trim();
+        if (!body) return [];
+        temp = Math.max(0, Math.min(1, temp || 0));
+        var ents = _capEntities(body), links = _capLinks(body, tracks), terms = _keyTerms(body);
+        var seed = _hashStr(note.id + '|' + (temp > 0 ? beat : 0));   // temp 0 -> stable seed (no variation)
+        var rnd = _mulberry32(seed);
+        var slotTrack = _pick(links, rnd);
+        var slots = { entity: _pick(ents, rnd), term: _pick(terms, rnd), track: slotTrack ? slotTrack[0] : null, trackId: slotTrack ? slotTrack[1] : null };
+        var count = temp <= 0 ? 1 : 1 + Math.round(temp * 2);          // 1..3 questions
+        var win = _frameWindow(QUESTION_FRAMES.length, temp);
+        var out = [], used = {}, guard = 0;
+        while (out.length < count && guard++ < 24) {
+            var f = QUESTION_FRAMES[Math.floor(rnd() * win)];
+            var q = _fillFrame(f, slots);
+            if (!q || used[q]) continue;
+            used[q] = 1;
+            var base = [{ rel: 'derived-from', to: note.id }];
+            var edges = (f.needs === 'track' && slots.trackId) ? base.concat([{ rel: 'ref', to: slots.trackId }]) : base;
+            out.push(_capTok('ask: ' + q, { heat: 100 + Math.round(temp * 40), recency: 255, salience: 150 + Math.round(temp * 35) }, edges, 'model'));
+        }
+        return out;
+    }
+
     function allNotes() {
         var s = state.substrate || {}, out = [];
         (s.projects || []).forEach(function (p) { (p.notes || []).forEach(function (n) { out.push(n); }); });
@@ -685,14 +758,22 @@
 
     function heartbeat() {
         if (_isEditingNotes() || _capEditing()) return;      // never regen under an active edit
+        _beat++;
+        _nextAt = Date.now() + HEARTBEAT_MS;
         var tracks = trackNameMap();
+        var temp = typeof window.CUE_TEMP === 'number' ? window.CUE_TEMP : 0;
         allNotes().forEach(function (n) {
-            var next = regenCaps(n, tracks);
+            var next = regenCaps(n, tracks);                 // locked + deterministic floor
+            if (!window.CUE_MODELPASS) {                     // the runtime generator (a neural model supersedes it)
+                var lockedKeys = {};
+                next.forEach(function (c) { if (c.lock) lockedKeys[facetKey(c)] = 1; });
+                generativeCaps(n, tracks, _beat, temp).forEach(function (c) {
+                    if (!lockedKeys[facetKey(c)]) next.push(c);
+                });
+            }
             n.capillaries = next;                            // the pool is maintained every tick
             n._capSig = capSig(next);
         });
-        _beat++;
-        _nextAt = Date.now() + HEARTBEAT_MS;
         refreshCapStacks();                                  // re-render every tick so the regen is VISIBLE
         renderHorizon();                                     // recompose the horizon from the live pool
         flashHorizon();
