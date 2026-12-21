@@ -235,11 +235,19 @@
         }
     }
 
+    // A re-render wipes the note <input> you're typing in and resets it. Skip the destructive rebuild of a
+    // note-bearing list while a note field is focused; it re-renders on the next tick after you blur (and
+    // save-on-blur commits what you typed first). Lets you compose for as long as you want.
+    function _isEditingNotes() {
+        var a = document.activeElement;
+        return !!(a && a.classList && a.classList.contains('pipeline-notes__input'));
+    }
     function renderActiveTracks() {
         var s = state.substrate;
         var list = document.querySelector('[data-active-tracks-list]');
         var empty = document.querySelector('[data-active-tracks-empty]');
         if (!list) return;
+        if (_isEditingNotes()) return;   // don't clobber a note the user is composing
         list.innerHTML = '';
 
         var active = (s.projects || []).filter(function (p) { return !p.muted; });
@@ -396,6 +404,7 @@
         var list = document.querySelector('[data-routines-list]');
         var empty = document.querySelector('[data-routines-empty]');
         if (!list) return;
+        if (_isEditingNotes()) return;   // don't clobber a note the user is composing
         list.innerHTML = '';
 
         var routines = s.routines || [];
@@ -1153,6 +1162,19 @@
             bumpNoteCount(panel, 1);
             broadcastNote(note); // tell the drawer so its substrate stays current
         });
+
+        // SAVE ON BLUR: compose for as long as you need, then click away to commit. requestSubmit runs the
+        // same submit path + validation (an empty field won't fire). This is the note-field's "push".
+        var bodyField = form.querySelector('[name="body"]');
+        if (bodyField) {
+            bodyField.addEventListener('blur', function () {
+                if (!bodyField.value.trim()) return;
+                try {
+                    if (form.requestSubmit) form.requestSubmit();
+                    else form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+                } catch (e) {}
+            });
+        }
     }
 
     function appendNoteToSubstrate(note) {
