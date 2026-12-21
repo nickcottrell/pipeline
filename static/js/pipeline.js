@@ -70,7 +70,7 @@
                 console.warn('[cue] pair failed', d); return false;
             });
     }
-    function cueUnpair() { localStorage.removeItem('cue-token'); console.log('[cue] unpaired -> demo fixture'); }
+    function cueUnpair() { localStorage.removeItem('cue-token'); _takeBank = []; try { renderVpool(); } catch (e) {} console.log('[cue] unpaired -> demo fixture (pool not banked)'); }
     window.cuePair = cuePair; window.cueUnpair = cueUnpair;
 
     // ---- WAVE TAKEOVER (the kit) --------------------------------------------
@@ -862,6 +862,7 @@
         paintBand();
         restartHeartbeat();
         setInterval(function () { paintBand(); }, 1000);     // the persistent countdown
+        window.addEventListener('cue:paired', function () { _loadBank(); renderVpool(); });   // swap demo -> real pool
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startHeartbeat);
     else startHeartbeat();
@@ -1964,11 +1965,23 @@
     var TAKE_CAP = 60;
     var _takeBank = [];
     var _session = 's' + _hashStr(String(Date.now()) + Math.random()).toString(16);
+    // The bank is PAIRED-ONLY. Unpaired is sample data for showing the machinery in public -- those tokens
+    // must never enter our pool, so the key is null (no load, no persist) and the bank stays empty. Keyed to
+    // the paired identity so each card's real pool is its own. The old unkeyed key is retired (it held sample
+    // pollution). Content (the card DB) and context (the banked pool) stay separate from the demo.
+    function _bankKey() { return cueToken() ? 'pipeline-takes::' + _hashStr(NODE_URL + '|' + cueToken()).toString(16) : null; }
     function _loadBank() {
-        try { _takeBank = JSON.parse(localStorage.getItem('pipeline-takes') || '[]'); } catch (e) { _takeBank = []; }
+        try { localStorage.removeItem('pipeline-takes'); } catch (e) {}   // retire the unpaired-polluted key
+        var key = _bankKey();
+        if (!key) { _takeBank = []; return; }                              // UNPAIRED: no real pool
+        try { _takeBank = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { _takeBank = []; }
         if (!Array.isArray(_takeBank)) _takeBank = [];
     }
-    function _saveBank() { try { localStorage.setItem('pipeline-takes', JSON.stringify(_takeBank.slice(-TAKE_CAP))); } catch (e) {} }
+    function _saveBank() {
+        var key = _bankKey();
+        if (!key) return;                                                  // UNPAIRED: never persist sample data
+        try { localStorage.setItem(key, JSON.stringify(_takeBank.slice(-TAKE_CAP))); } catch (e) {}
+    }
     function _tokenId(t) { return t.id || _hashStr(t.kind + '|' + t.body + '|' + t.value + '|' + t.author).toString(16); }
     function liveTokens() {
         var s = state.substrate || {}, toks = [];
@@ -1984,7 +1997,10 @@
         var ids = toks.map(function (t) { return t.id; }).sort();
         return { v: 1, kind: 'take', take_id: 'tk_' + _hashStr(ids.join('')).toString(16), session: _session, seq: _takeBank.length, at: new Date().toISOString(), token_count: toks.length, tokens: toks };
     }
-    function bankTake(take) { _takeBank.push(take); if (_takeBank.length > TAKE_CAP) _takeBank = _takeBank.slice(-TAKE_CAP); _saveBank(); }
+    function bankTake(take) {
+        if (!cueToken()) return;                                           // UNPAIRED: sample tokens never enter the pool
+        _takeBank.push(take); if (_takeBank.length > TAKE_CAP) _takeBank = _takeBank.slice(-TAKE_CAP); _saveBank();
+    }
     function pooledTokens() {
         var byId = {}, order = [];
         function add(t) { var id = _tokenId(t); if (!byId[id]) { byId[id] = t; order.push(id); } else if (((t.axes || {}).heat || 0) > ((byId[id].axes || {}).heat || 0)) byId[id] = t; }
@@ -2011,8 +2027,7 @@
                 return rec;
             });
         }
-        if (window.MaestroTakes) { try { window.MaestroTakes.push(state.substrate, { source: 'pipeline-push' }); } catch (e) {} }
-        return Promise.resolve({ slug: take.take_id, tokens: take.token_count, takes: _takeBank.length });
+        return Promise.resolve({ slug: take.take_id, unpaired: true });   // demo gesture; not banked into the pool
     }
 
     function wireSnapshotPush() {
@@ -2024,7 +2039,7 @@
             btn.disabled = true;
             pushTake().then(function (rec) {
                 var where = cueToken() ? 'vpool · heat ' + (rec.heat != null ? rec.heat : '—')
-                    : 'bank ' + (rec.takes != null ? rec.takes : '—') + (rec.tokens != null ? ' · ' + rec.tokens + ' tokens' : '');
+                    : 'demo · not banked (pair to bank real data)';
                 log().beat('pushed take · ' + rec.slug + ' → ' + where);
                 btn.textContent = 'Pushed ✓';
             }).catch(function (e) {
