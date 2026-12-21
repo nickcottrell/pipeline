@@ -1621,6 +1621,15 @@
     // V-POOL -- a flat LIST OF FACTS from the live pool: event dates / upcoming schedule items (soonest
     // first), then what's known/floating (the cleaned holding tokens, hottest first). Reads like facts; the
     // queryable substrate. Folds the old YOU'RE HOLDING section in. Refreshes on load/push/resync.
+    // Clean a raw token/label into a human tag -- drop snake_case + internal type prefixes.
+    function _human(x) {
+        return String(x || '').replace(/_/g, ' ').replace(/\s+/g, ' ')
+            .replace(/^(horizon|ctx|event|ev|proj|routine|fact|cal)\s+/i, '').trim();
+    }
+    // V-POOL = a TAG CLOUD of the live pool -- every fact that's known/floating: schedule items, event
+    // dates, projects, and the cleaned holding tokens. Arranged BY HEAT (hottest reads biggest/boldest),
+    // but the temperature is NEVER shown -- it's irrelevant to the user. Deduped. Gets richer as the pool
+    // accumulates (drop the schedule gem -> it mints a bunch -> the cloud fills; more over time -> better).
     function renderVpool() {
         var sec = document.querySelector('[data-vpool]');
         if (!sec) return;
@@ -1629,28 +1638,31 @@
         var status = sec.querySelector('[data-vpool-status]');
         var list = sec.querySelector('[data-vpool-list]');
         var empty = sec.querySelector('[data-vpool-empty]');
-        var s = state.substrate || {}, now = Date.now(), bands = s.bands || {}, facts = [];
+        var s = state.substrate || {}, bands = s.bands || {}, tags = [], seen = {};
+        function add(text, heat) {
+            text = _human(text); if (!text) return;
+            var k = text.toLowerCase();
+            if (seen[k]) { if (heat > seen[k].heat) seen[k].heat = heat; return; }   // dedupe, keep hottest
+            var o = { text: text, heat: heat }; seen[k] = o; tags.push(o);
+        }
         ['this_week', 'next_week', 'near', 'mid'].forEach(function (k) {
-            ((bands[k] && bands[k].items) || []).forEach(function (it) {
-                if (it && it.title) facts.push({ text: it.title + (it.conflict ? ' ⚠' : ''), when: _relWhen(it.date, it.time, now), t: Date.parse((it.date || '') + 'T' + (it.time || '00:00')) || 0 });
-            });
+            ((bands[k] && bands[k].items) || []).forEach(function (it) { if (it && it.title) add(it.title + (it.conflict ? ' ⚠' : ''), 100 - Math.min(85, (it.days_out || 0) * 3)); });
         });
-        (s.horizon || []).forEach(function (h) { if (h && h.title) facts.push({ text: h.title, when: formatShortDate(h.date), t: Date.parse((h.date || '') + 'T00:00') || 0 }); });
-        facts.sort(function (a, b) { return a.t - b.t; });
-        (s.youre_holding || []).slice().sort(function (a, b) { return (b.temperature || 0) - (a.temperature || 0); }).forEach(function (tok) {
-            var c = _holdClean(tok); if (c) facts.push({ text: c, when: Math.round(tok.temperature || 0) + '°' });
-        });
+        (s.horizon || []).forEach(function (h) { if (h && h.title) add(h.title, 15); });
+        (s.projects || []).forEach(function (p) { if (p && p.name && !p.muted) add(p.name, p.completion || 0); });
+        (s.youre_holding || []).forEach(function (tok) { var c = _holdClean(tok); if (c) add(c, tok.temperature || 0); });
+        tags.sort(function (a, b) { return b.heat - a.heat; });   // heat orders + sizes; the number is never shown
         list.innerHTML = '';
-        if (!facts.length) { empty.hidden = false; if (status) status.textContent = 'live · empty'; return; }
+        if (!tags.length) { empty.hidden = false; if (status) status.textContent = 'live · empty'; return; }
         empty.hidden = true;
-        if (status) status.textContent = 'live · ' + facts.length + ' facts';
-        facts.slice(0, 16).forEach(function (f) {
-            var li = document.createElement('li'); li.className = 'pipeline-vpool__item';
-            var note = document.createElement('span'); note.className = 'pipeline-vpool__note';
-            note.textContent = f.text;
-            var when = document.createElement('span'); when.className = 'pipeline-vpool__when font-xs text-tertiary';
-            when.textContent = f.when || '';
-            li.appendChild(note); li.appendChild(when);
+        if (status) status.textContent = 'live · ' + tags.length;
+        list.style.cssText = 'display:flex;flex-wrap:wrap;gap:0.3rem 0.7rem;align-items:baseline;list-style:none;padding:0;margin:0;';
+        tags.slice(0, 48).forEach(function (t) {
+            var h = Math.max(0, Math.min(100, t.heat));
+            var li = document.createElement('li');
+            li.className = 'pipeline-vpool__tag';
+            li.textContent = t.text;
+            li.style.cssText = 'display:inline;font-size:' + (0.74 + h / 100 * 0.55).toFixed(2) + 'rem;opacity:' + (0.5 + h / 100 * 0.5).toFixed(2) + ';line-height:1.5;';
             list.appendChild(li);
         });
     }
