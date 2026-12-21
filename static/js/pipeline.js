@@ -717,42 +717,71 @@
         }
     }
 
-    // Async model-pass seam. A runtime model (the root CueVault runtime when paired) sets window.CUE_MODELPASS
-    // = async (note, lockedCaps, tracks) -> [rich capillaries]. It UPGRADES the templated questions by
-    // facet key, never overrides a locked (clamped) cap, and degrades to [] (floor stands) when absent/slow.
-    function modelPassCapillaries(note, lockedCaps, tracks) {
-        if (!window.CUE_MODELPASS) return Promise.resolve([]);
-        try {
-            return Promise.resolve(window.CUE_MODELPASS(note, lockedCaps, tracks))
-                .then(function (r) { return Array.isArray(r) ? r : []; })
-                .catch(function () { return []; });
-        } catch (e) { return Promise.resolve([]); }
+    // ---- the NEURAL model-pass -- runtime owns the prompt + the source-fidelity fence ------------------
+    // Contract: window.CUE_MODELPASS(prompt, temp) -> Promise<string> of newline-separated questions. The
+    // provider is JUST a generator (the paired runtime's local model); it is untrusted. The RUNTIME owns
+    // correctness: it builds the content-constrained prompt, and it runs the SOURCE-FIDELITY FILTER on the
+    // output. A generated question survives only if every track it names is one the NOTE itself names --
+    // metadata may not invent content. So a weak model stays safe: good questions pass, fabricated
+    // connections are dropped before they ever enter the pool. Validated against qwen2.5 1.5b/3b/7b.
+    function buildModelPrompt(note, tracks) {
+        var names = Object.keys(tracks || {});
+        return 'You write ORIENTING QUESTIONS about a short work note. A good orienting question helps a '
+            + 'future reader decide the next move, surfaces a hidden assumption, or connects the note to '
+            + 'ongoing work.\n\nRules:\n- Use ONLY what the note says. Do NOT invent names, dates, numbers, '
+            + 'or facts.\n- Each question must be short (<= 12 words).\n- Output exactly 3 questions, one per '
+            + 'line. No numbering, no preamble.\n\nNote: "' + String(note.body || '').trim() + '"\n'
+            + (names.length ? 'Active tracks: ' + names.join(', ') + '.\n' : '') + '\nQuestions:';
+    }
+    function _cleanQuestion(line) { return String(line || '').replace(/^[\s\-*\d.)]+/, '').replace(/\s+/g, ' ').trim(); }
+    // The content/metadata fence: drop a question that names a track the NOTE does not name (an invented chain).
+    function sourceFidelityFilter(questions, note, tracks) {
+        var body = String(note.body || '').toLowerCase(), names = Object.keys(tracks || {});
+        return questions.filter(function (q) {
+            if (!q || q.length < 6 || q.indexOf('?') < 0) return false;
+            var low = q.toLowerCase();
+            for (var i = 0; i < names.length; i++) {
+                var n = names[i].toLowerCase();
+                if (low.indexOf(n) >= 0 && body.indexOf(n) < 0) return false;   // names a track the note never did
+            }
+            return true;
+        });
+    }
+    function questionsToCaps(questions, note, tracks, temp) {
+        var body = String(note.body || '').toLowerCase(), base = [{ rel: 'derived-from', to: note.id }];
+        return questions.map(function (q) {
+            var edges = base, low = q.toLowerCase();
+            for (var name in tracks) {                                   // chain only to a track BOTH the note and the question name
+                var ln = name.toLowerCase();
+                if (body.indexOf(ln) >= 0 && low.indexOf(ln) >= 0) { edges = base.concat([{ rel: 'ref', to: tracks[name] }]); break; }
+            }
+            return _capTok('ask: ' + q, { heat: 110 + Math.round(temp * 40), recency: 255, salience: 160 + Math.round(temp * 30) }, edges, 'model');
+        });
     }
     function runModelPass(tracks) {
-        if (!window.CUE_MODELPASS) return;                   // nothing to do until a runtime model is wired
+        if (!window.CUE_MODELPASS) return;                               // no model wired -> the floor/generator stands
+        var temp = typeof window.CUE_TEMP === 'number' ? window.CUE_TEMP : 0;
         allNotes().forEach(function (n) {
-            var locked = (n.capillaries || []).filter(function (c) { return c.lock; });
+            if (!String(n.body || '').trim()) return;
             var lockedKeys = {};
-            locked.forEach(function (c) { lockedKeys[facetKey(c)] = 1; });
-            modelPassCapillaries(n, locked, tracks).then(function (rich) {
-                if (!rich.length) return;
+            (n.capillaries || []).forEach(function (c) { if (c.lock) lockedKeys[facetKey(c)] = 1; });
+            var prompt = buildModelPrompt(n, tracks);
+            Promise.resolve(window.CUE_MODELPASS(prompt, temp)).then(function (text) {
+                var raw = String(text || '').split('\n').map(_cleanQuestion).filter(Boolean);
+                var valid = sourceFidelityFilter(raw, n, tracks).slice(0, 1 + Math.round(temp * 2));
+                if (!valid.length) return;
+                var caps = questionsToCaps(valid, n, tracks, temp);
                 var byKey = {};
-                (n.capillaries || []).forEach(function (c) { byKey[facetKey(c)] = c; });
-                rich.forEach(function (c) {
-                    var k = facetKey(c);
-                    if (lockedKeys[k]) return;               // never override a clamped cap
-                    c.author = c.author || 'model'; c.lock = false; c.ttl = CAP_TTL;
-                    byKey[k] = c;                            // upgrade the templated question (or add new)
+                (n.capillaries || []).forEach(function (c) {            // keep locked + floor; drop old unlocked neural
+                    if (c.lock || !(c.author === 'model' && String(c.body || '').indexOf('ask: ') === 0)) byKey[facetKey(c)] = c;
                 });
+                caps.forEach(function (c) { if (!lockedKeys[facetKey(c)]) byKey[facetKey(c)] = c; });
                 var merged = Object.keys(byKey).map(function (k) { return byKey[k]; });
                 var sig = capSig(merged);
                 if (sig === n._capSig) return;
                 n.capillaries = merged; n._capSig = sig;
-                refreshCapStacks();
-                flashUnlocked();
-                flashBand();
-                paintBand('model+');
-            });
+                refreshCapStacks(); flashUnlocked(); flashBand(); paintBand('neural+');
+            }).catch(function () {});
         });
     }
 
