@@ -160,6 +160,28 @@
               "at": "2026-05-27T10:00:00+00:00",
               "lock": false,
               "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#5AFFAA",
+              "body": "ask: what should this note do?",
+              "author": "pipeline",
+              "axes": {
+                "heat": 90,
+                "recency": 255,
+                "salience": 170
+              },
+              "id": "57662cfddc778c07a2d1ca8d7291875c57644d14b279345aeb7098167d14919a",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "a1b2c3d4e5f60001"
+                }
+              ],
+              "at": "2026-05-27T10:00:00+00:00",
+              "lock": false,
+              "ttl": 8
             }
           ]
         },
@@ -206,6 +228,28 @@
                 "salience": 20
               },
               "id": "923ad50f8628d4281ab55219e0a266e2a93e0a788b9d07a50b0de5aab522221b",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "a1b2c3d4e5f60002"
+                }
+              ],
+              "at": "2026-05-27T11:14:22+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#5AFFAA",
+              "body": "ask: what should this note do?",
+              "author": "pipeline",
+              "axes": {
+                "heat": 90,
+                "recency": 255,
+                "salience": 170
+              },
+              "id": "57662cfddc778c07a2d1ca8d7291875c57644d14b279345aeb7098167d14919a",
               "edges": [
                 {
                   "rel": "derived-from",
@@ -362,6 +406,50 @@
               "at": "2026-05-26T19:30:00+00:00",
               "lock": false,
               "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#5AFFAA",
+              "body": "ask: what should this note do?",
+              "author": "pipeline",
+              "axes": {
+                "heat": 90,
+                "recency": 255,
+                "salience": 170
+              },
+              "id": "57662cfddc778c07a2d1ca8d7291875c57644d14b279345aeb7098167d14919a",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "b2c3d4e5f6a70001"
+                }
+              ],
+              "at": "2026-05-26T19:30:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#50FF9B",
+              "body": "ask: what is Fed's role here?",
+              "author": "pipeline",
+              "axes": {
+                "heat": 80,
+                "recency": 255,
+                "salience": 155
+              },
+              "id": "a7eb90480ee69026612c26591470f1f3561f673712e053de04413285af030266",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "b2c3d4e5f6a70001"
+                }
+              ],
+              "at": "2026-05-26T19:30:00+00:00",
+              "lock": false,
+              "ttl": 8
             }
           ]
         },
@@ -417,6 +505,28 @@
               "at": "2026-05-27T07:45:11+00:00",
               "lock": false,
               "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#5AFFAA",
+              "body": "ask: what should this note do?",
+              "author": "pipeline",
+              "axes": {
+                "heat": 90,
+                "recency": 255,
+                "salience": 170
+              },
+              "id": "57662cfddc778c07a2d1ca8d7291875c57644d14b279345aeb7098167d14919a",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "b2c3d4e5f6a70002"
+                }
+              ],
+              "at": "2026-05-27T07:45:11+00:00",
+              "lock": false,
+              "ttl": 8
             }
           ]
         },
@@ -463,6 +573,28 @@
                 "salience": 20
               },
               "id": "923ad50f8628d4281ab55219e0a266e2a93e0a788b9d07a50b0de5aab522221b",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "b2c3d4e5f6a70003"
+                }
+              ],
+              "at": "2026-05-27T12:01:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#5AFFAA",
+              "body": "ask: what should this note do?",
+              "author": "pipeline",
+              "axes": {
+                "heat": 90,
+                "recency": 255,
+                "salience": 170
+              },
+              "id": "57662cfddc778c07a2d1ca8d7291875c57644d14b279345aeb7098167d14919a",
               "edges": [
                 {
                   "rel": "derived-from",
@@ -641,6 +773,72 @@
               "at": "2026-05-25T22:00:00+00:00",
               "lock": false,
               "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#5AFFAA",
+              "body": "ask: what should this note do?",
+              "author": "pipeline",
+              "axes": {
+                "heat": 90,
+                "recency": 255,
+                "salience": 170
+              },
+              "id": "57662cfddc778c07a2d1ca8d7291875c57644d14b279345aeb7098167d14919a",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "c3d4e5f6a7b80001"
+                }
+              ],
+              "at": "2026-05-25T22:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#50FF9B",
+              "body": "ask: what is Chapter's role here?",
+              "author": "pipeline",
+              "axes": {
+                "heat": 80,
+                "recency": 255,
+                "salience": 155
+              },
+              "id": "d5eec8445fb46f803ce75208f92ab484df4327c22e8bd48b11662da1fc73c372",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "c3d4e5f6a7b80001"
+                }
+              ],
+              "at": "2026-05-25T22:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#50FF9B",
+              "body": "ask: what is Monday's role here?",
+              "author": "pipeline",
+              "axes": {
+                "heat": 80,
+                "recency": 255,
+                "salience": 155
+              },
+              "id": "948245be32b5451eda984bd764b9476345b1eca7f312af202a8c4948a822f0de",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "c3d4e5f6a7b80001"
+                }
+              ],
+              "at": "2026-05-25T22:00:00+00:00",
+              "lock": false,
+              "ttl": 8
             }
           ]
         }
@@ -810,6 +1008,72 @@
               "at": "2026-05-27T08:20:00+00:00",
               "lock": false,
               "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#5AFFAA",
+              "body": "ask: what should this note do?",
+              "author": "pipeline",
+              "axes": {
+                "heat": 90,
+                "recency": 255,
+                "salience": 170
+              },
+              "id": "57662cfddc778c07a2d1ca8d7291875c57644d14b279345aeb7098167d14919a",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "d4e5f6a7b8c90001"
+                }
+              ],
+              "at": "2026-05-27T08:20:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#50FF9B",
+              "body": "ask: what is Confirm's role here?",
+              "author": "pipeline",
+              "axes": {
+                "heat": 80,
+                "recency": 255,
+                "salience": 155
+              },
+              "id": "e280d2d90c80ba1aa472cd60e8fa6d987cc3bcb3b26da2dcc1c9a745bc28ca67",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "d4e5f6a7b8c90001"
+                }
+              ],
+              "at": "2026-05-27T08:20:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#50FF9B",
+              "body": "ask: what is Friday's role here?",
+              "author": "pipeline",
+              "axes": {
+                "heat": 80,
+                "recency": 255,
+                "salience": 155
+              },
+              "id": "b459bb64e9316627067c3aaca21d04f1660709960c836c5ced675f8e2cd6ddc7",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "d4e5f6a7b8c90001"
+                }
+              ],
+              "at": "2026-05-27T08:20:00+00:00",
+              "lock": false,
+              "ttl": 8
             }
           ]
         },
@@ -878,6 +1142,50 @@
                 "salience": 90
               },
               "id": "36155dbb057138a2e6d8d9d756c9c07df2fdebb5e50f5ad0c564726639451b5d",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "d4e5f6a7b8c90002"
+                }
+              ],
+              "at": "2026-05-27T14:11:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#5AFFAA",
+              "body": "ask: what should this note do?",
+              "author": "pipeline",
+              "axes": {
+                "heat": 90,
+                "recency": 255,
+                "salience": 170
+              },
+              "id": "57662cfddc778c07a2d1ca8d7291875c57644d14b279345aeb7098167d14919a",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "d4e5f6a7b8c90002"
+                }
+              ],
+              "at": "2026-05-27T14:11:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#50FF9B",
+              "body": "ask: what is Riddles's role here?",
+              "author": "pipeline",
+              "axes": {
+                "heat": 80,
+                "recency": 255,
+                "salience": 155
+              },
+              "id": "1baa35b9dc5a1258a395645415342383e8da2ec4cc71c2ec17bf90a6f90c077e",
               "edges": [
                 {
                   "rel": "derived-from",
@@ -982,6 +1290,50 @@
                 "salience": 90
               },
               "id": "0767d0ba192bb579613507c788332c7e01755f157ed2356298bf249ef1844a55",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "e5f6a7b8c9d00001"
+                }
+              ],
+              "at": "2026-05-20T16:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#5AFFAA",
+              "body": "ask: what should this note do?",
+              "author": "pipeline",
+              "axes": {
+                "heat": 90,
+                "recency": 255,
+                "salience": 170
+              },
+              "id": "57662cfddc778c07a2d1ca8d7291875c57644d14b279345aeb7098167d14919a",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "e5f6a7b8c9d00001"
+                }
+              ],
+              "at": "2026-05-20T16:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#50FF9B",
+              "body": "ask: what is Crystal's role here?",
+              "author": "pipeline",
+              "axes": {
+                "heat": 80,
+                "recency": 255,
+                "salience": 155
+              },
+              "id": "61269b83cc9178086bb7dc870039dc3a5eb0dedeeaff25973d63e83dd000a933",
               "edges": [
                 {
                   "rel": "derived-from",
@@ -1585,6 +1937,94 @@
               "at": "2026-05-26T20:00:00+00:00",
               "lock": false,
               "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#5AFFAA",
+              "body": "ask: what should this note do?",
+              "author": "pipeline",
+              "axes": {
+                "heat": 90,
+                "recency": 255,
+                "salience": 170
+              },
+              "id": "57662cfddc778c07a2d1ca8d7291875c57644d14b279345aeb7098167d14919a",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "f7a8b9c0d1e20001"
+                }
+              ],
+              "at": "2026-05-26T20:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#50FF9B",
+              "body": "ask: what is Two's role here?",
+              "author": "pipeline",
+              "axes": {
+                "heat": 80,
+                "recency": 255,
+                "salience": 155
+              },
+              "id": "9fe139da5c9669218e301b5d76059c3423f985cfa80941c648b3d63b89b7c4ec",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "f7a8b9c0d1e20001"
+                }
+              ],
+              "at": "2026-05-26T20:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#50FF9B",
+              "body": "ask: what is Wednesday's role here?",
+              "author": "pipeline",
+              "axes": {
+                "heat": 80,
+                "recency": 255,
+                "salience": 155
+              },
+              "id": "6c9c706af883a360b185e279feaf73513b6b11a4209e2f9f393674017e00f3a7",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "f7a8b9c0d1e20001"
+                }
+              ],
+              "at": "2026-05-26T20:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#50FF9B",
+              "body": "ask: what is Friday's role here?",
+              "author": "pipeline",
+              "axes": {
+                "heat": 80,
+                "recency": 255,
+                "salience": 155
+              },
+              "id": "b459bb64e9316627067c3aaca21d04f1660709960c836c5ced675f8e2cd6ddc7",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "f7a8b9c0d1e20001"
+                }
+              ],
+              "at": "2026-05-26T20:00:00+00:00",
+              "lock": false,
+              "ttl": 8
             }
           ]
         }
@@ -1796,6 +2236,50 @@
                 "salience": 90
               },
               "id": "dc65fa594a7946436fbe24afd73194787a818d56a1a1f2b44f6554f86ec0bfbe",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "f7a8b9c0d1e20003"
+                }
+              ],
+              "at": "2026-05-27T09:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#5AFFAA",
+              "body": "ask: what should this note do?",
+              "author": "pipeline",
+              "axes": {
+                "heat": 90,
+                "recency": 255,
+                "salience": 170
+              },
+              "id": "57662cfddc778c07a2d1ca8d7291875c57644d14b279345aeb7098167d14919a",
+              "edges": [
+                {
+                  "rel": "derived-from",
+                  "to": "f7a8b9c0d1e20003"
+                }
+              ],
+              "at": "2026-05-27T09:00:00+00:00",
+              "lock": false,
+              "ttl": 8
+            },
+            {
+              "v": 1,
+              "kind": "capillary",
+              "value": "#50FF9B",
+              "body": "ask: what is Wednesday's role here?",
+              "author": "pipeline",
+              "axes": {
+                "heat": 80,
+                "recency": 255,
+                "salience": 155
+              },
+              "id": "6c9c706af883a360b185e279feaf73513b6b11a4209e2f9f393674017e00f3a7",
               "edges": [
                 {
                   "rel": "derived-from",
