@@ -73,9 +73,10 @@
             body: JSON.stringify({ messages: [{ role: 'user', content: String(prompt || '') }], temperature: (typeof temp === 'number' ? temp : 0.6), max_tokens: 160 })
         }).then(function (r) { if (!r.ok) { console.warn('[cue modelpass] /v1/chat/completions HTTP ' + r.status); return null; } return r.json(); })
           .then(function (d) {
-              if (!window._mpLogged) { window._mpLogged = true; console.log('[cue modelpass] first runtime reply:', d); }
               var c = d && d.choices && d.choices[0];
-              return (c && ((c.message && c.message.content) || c.text)) || (d && (d.reply || d.content)) || '';
+              var out = (c && ((c.message && c.message.content) || c.text)) || (d && (d.reply || d.content)) || '';
+              if (!window._mpLogged) { window._mpLogged = true; console.log('[cue modelpass] content <<<' + out + '>>> (len ' + out.length + ')'); }
+              return out;
           })
           .catch(function (e) { console.warn('[cue modelpass] ping failed:', e && e.message); return ''; });
     };
