@@ -2461,14 +2461,13 @@
         liveTokens().forEach(function (t) { add(t, 1.1); });
         _poolWords = Object.keys(seen).map(function (k) { return seen[k]; }).sort(function (a, b) { return b.heat - a.heat; });
     }
-    // heat-weighted rotating sample: hottest few anchor, the rest cycle each call (A-Res: key = rand^(1/weight)).
+    // Heat-weighted sample, NO hard anchors -> even hot words rotate (so the left never sits static). The
+    // weight is SOFTENED (heat/25) so high-heat words appear OFTEN but never pin. A-Res: key = rand^(1/weight).
     function _sampleByHeat(pool, k) {
         if (pool.length <= k) return pool.slice();
-        var anchors = Math.min(8, Math.floor(k / 4));
-        var top = pool.slice(0, anchors), rest = pool.slice(anchors);
-        var items = rest.map(function (w) { return { w: w, key: Math.pow(Math.random() || 1e-9, 1 / (1 + (w.heat || 0))) }; });
+        var items = pool.map(function (w) { return { w: w, key: Math.pow(Math.random() || 1e-9, 1 / (1 + (w.heat || 0) / 25)) }; });
         items.sort(function (a, b) { return b.key - a.key; });
-        return top.concat(items.slice(0, k - anchors).map(function (x) { return x.w; }));
+        return items.slice(0, k).map(function (x) { return x.w; });
     }
     function _ensureVpoolFilter(sec) {
         var sel = sec.querySelector('[data-vpool-filter]');
