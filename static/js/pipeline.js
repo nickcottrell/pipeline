@@ -131,6 +131,20 @@
     setInterval(pollWave, 2500);
     document.addEventListener('DOMContentLoaded', pollWave);
 
+    // Capillaries are a RUNTIME construct -- they live on the in-memory notes, not in the node's substrate.
+    // So any substrate RELOAD (resync, re-anchor, fixture fallback) must carry them across, or the live form
+    // fills get wiped and the heartbeat has to re-fill -- that is the "values flash off" bug. Graft by note id.
+    function _carryCaps(data) {
+        var old = state.substrate;
+        if (!old || !data) return data;
+        var byId = {};
+        function harvest(nodes) { (nodes || []).forEach(function (x) { (x.notes || []).forEach(function (n) { if (n.id && (n.capillaries || n._capSig)) byId[n.id] = n; }); }); }
+        harvest(old.projects); harvest(old.routines);
+        function graft(nodes) { (nodes || []).forEach(function (x) { (x.notes || []).forEach(function (n) { var o = byId[n.id]; if (o) { n.capillaries = o.capillaries; n._capSig = o._capSig; } }); }); }
+        graft(data.projects); graft(data.routines);
+        return data;
+    }
+
     function loadFixture() {
         return fetch(SUBSTRATE_URL)
             .then(function (r) {
@@ -140,8 +154,8 @@
             .then(function (data) {
                 // Re-anchor the synthetic week to today so the fixture never reads stale.
                 if (window.reanchorSubstrate) data = window.reanchorSubstrate(data);
-                state.substrate = data;
-                return data;
+                state.substrate = _carryCaps(data);
+                return state.substrate;
             });
     }
 
@@ -155,7 +169,7 @@
                     return r.json();
                 })
                 .then(function (data) {
-                    if (data && (data.youre_holding || data.bands)) { state.substrate = data; return data; }
+                    if (data && (data.youre_holding || data.bands)) { state.substrate = _carryCaps(data); return state.substrate; }
                     throw new Error('empty substrate (push one from the sandbox first)');
                 })
                 .catch(function (e) { console.warn('[cue] live substrate unavailable, using fixture:', e.message); return loadFixture(); });
