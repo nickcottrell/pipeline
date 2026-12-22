@@ -880,7 +880,7 @@
         var n = _queue[_qi++], tracks = trackNameMap();
         var temp = typeof window.CUE_TEMP === 'number' ? window.CUE_TEMP : 0;
         fillOne(n, tracks, temp).then(function (changed) {
-            if (changed) { refreshCapStacks(); flashUnlocked(); }   // render each as it fills -> you watch it churn
+            if (changed) { refreshCapStacks(); flashUnlocked(); renderVpool(); }   // render each as it fills -> the cloud churns
             setTimeout(drainStep, 0);                               // back-to-back; the generation time IS the pace
         });
     }
@@ -897,6 +897,7 @@
         refreshCapStacks();                                  // re-render every tick so the regen is VISIBLE
         renderHorizon();                                     // recompose the horizon from the live (potential) read
         flashHorizon();
+        renderVpool();                                       // churn the living cloud (decay advances each beat)
         flashUnlocked();                                     // pulse the unlocked fields; locked stay still
         flashBand();
         paintBand('regen');
@@ -2427,6 +2428,10 @@
     }
     // The V-Pool IS the pool: the dedupe-by-id union of every banked take + the live tokens, as a heat-sized
     // tag cloud of facts (questions, links, dates, tracks). It grows as pushes bank varying question-tokens.
+    // THE V-POOL as a LIVING, churning tag cloud. Banked tokens decay by take age (older words fade), the
+    // live fills are the freshest churn. Dedup by word, keep the hottest, take a top-N so the proliferation
+    // never walls up -- then a KEYED DIFF so words FADE in and out as they enter/leave the set (it churns,
+    // it doesn't flash). Re-rendered on each drain fill + heartbeat, so it's constantly moving.
     function renderVpool() {
         var sec = document.querySelector('[data-vpool]');
         if (!sec) return;
@@ -2434,26 +2439,49 @@
         var status = sec.querySelector('[data-vpool-status]');
         var list = sec.querySelector('[data-vpool-list]');
         var empty = sec.querySelector('[data-vpool-empty]');
-        var tags = [], seen = {};
-        pooledTokens().forEach(function (t) {
+
+        var seen = {};
+        function add(t, mul) {
             var text = _human(_tokenLabel(t)); if (!text) return;
-            var heat = (t.axes || {}).heat || 0, k = text.toLowerCase();
-            if (seen[k]) { if (heat > seen[k].heat) seen[k].heat = heat; return; }   // dedupe, keep hottest
-            var o = { text: text, heat: heat }; seen[k] = o; tags.push(o);
-        });
-        tags.sort(function (a, b) { return b.heat - a.heat; });   // heat orders + sizes; the number is never shown
-        list.innerHTML = '';
-        if (!tags.length) { if (empty) empty.hidden = false; if (status) status.textContent = 'live · empty'; return; }
-        if (empty) empty.hidden = true;
+            var heat = ((t.axes || {}).heat || 0) * mul, k = text.toLowerCase();
+            if (!seen[k] || heat > seen[k].heat) seen[k] = { text: text, heat: heat };
+        }
+        var n = _takeBank.length;
+        _takeBank.forEach(function (tk, i) { var mul = Math.pow(0.82, n - 1 - i); (tk.tokens || []).forEach(function (t) { add(t, mul); }); });
+        liveTokens().forEach(function (t) { add(t, 1.1); });     // the freshest -> the churn
+
+        var tags = Object.keys(seen).map(function (k) { return seen[k]; });
+        tags.sort(function (a, b) { return b.heat - a.heat; });
+        tags = tags.slice(0, 50);                                 // top-N -> sample the proliferation
+
         if (status) status.textContent = 'live · ' + tags.length + ' · ' + _takeBank.length + ' takes';
-        list.style.cssText = 'display:flex;flex-wrap:wrap;gap:0.3rem 0.7rem;align-items:baseline;list-style:none;padding:0;margin:0;';
-        tags.slice(0, 64).forEach(function (t) {
-            var h = Math.max(0, Math.min(100, t.heat));
-            var li = document.createElement('li');
-            li.className = 'pipeline-vpool__tag';
-            li.textContent = t.text;
-            li.style.cssText = 'display:inline;font-size:' + (0.74 + h / 100 * 0.55).toFixed(2) + 'rem;opacity:' + (0.5 + h / 100 * 0.5).toFixed(2) + ';line-height:1.5;';
-            list.appendChild(li);
+        if (empty) empty.hidden = tags.length > 0;
+        list.style.cssText = 'display:flex;flex-wrap:wrap;gap:0.3rem 0.7rem;align-items:baseline;list-style:none;padding:0;margin:0;min-height:1.6rem;';
+
+        var want = {};
+        tags.forEach(function (t) { want[t.text.toLowerCase()] = t; });
+        var kids = Array.prototype.slice.call(list.children), have = {}, i2;
+        for (i2 = 0; i2 < kids.length; i2++) {
+            var w0 = kids[i2].getAttribute('data-word');
+            if (want[w0]) have[w0] = kids[i2];
+            else (function (el) { el.style.opacity = '0'; setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 600); })(kids[i2]);
+        }
+        tags.forEach(function (t) {
+            var w = t.text.toLowerCase(), h = Math.max(0, Math.min(100, t.heat));
+            var size = (0.72 + h / 100 * 0.6).toFixed(2), op = (0.4 + h / 100 * 0.55).toFixed(2);
+            var el = have[w];
+            if (!el) {
+                el = document.createElement('li');
+                el.className = 'pipeline-vpool__tag';
+                el.setAttribute('data-word', w);
+                el.textContent = t.text;
+                el.style.cssText = 'display:inline-block;line-height:1.5;opacity:0;font-size:' + size + 'rem;transition:opacity 0.6s ease, font-size 0.6s ease;';
+                list.appendChild(el);
+                requestAnimationFrame(function () { el.style.opacity = op; });
+            } else {
+                el.style.opacity = op;
+                el.style.fontSize = size + 'rem';
+            }
         });
     }
     window.cueRenderVpool = renderVpool;
