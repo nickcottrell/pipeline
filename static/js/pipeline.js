@@ -596,9 +596,9 @@
             caps.push(_capTok('entity: ' + e, { heat: 60, recency: 255, salience: 90 }, base.slice()));
         });
         if (date) caps.push(_capTok('date: ' + date, { heat: 150, recency: 255, salience: 150 }, base.slice()));
-        // the stable question schema -- the SAME questions on every note (no churn). The inference layer answers them.
+        // the FORM -- the SAME question-fields on every note (no churn). Unfilled here ("…"); the model fills the value.
         QUESTION_SCHEMA.forEach(function (q) {
-            caps.push(_capTok('ask: ' + q, { heat: 80, recency: 255, salience: 170 }, base.slice(), 'schema'));
+            caps.push(_capTok(q + ' — …', { heat: 80, recency: 255, salience: 170 }, base.slice(), 'schema'));
         });
         return caps;
     }
@@ -606,9 +606,12 @@
     // A facet's slot key: single-slot facets (slug/kind/date) collide; multi facets (link/entity/ask) are
     // value-specific. A locked cap OWNS its slot -> the regen never re-adds a facet you've clamped.
     function facetKey(cap) {
-        var b = String(cap.body || ''), i = b.indexOf(':');
+        var b = String(cap.body || '');
+        var dash = b.indexOf(' — ');
+        if (dash > 0) return 'fill:' + b.slice(0, dash).trim().toLowerCase();   // a form field, keyed by its question (value swaps in place)
+        var i = b.indexOf(':');
         var pre = (i >= 0 ? b.slice(0, i) : b).trim().toLowerCase();
-        if (pre === 'link' || pre === 'entity' || pre === 'ask' || pre === 'infers') return pre + ':' + b.slice(i + 1).trim().toLowerCase();
+        if (pre === 'link' || pre === 'entity') return pre + ':' + b.slice(i + 1).trim().toLowerCase();
         return pre;
     }
     function capSig(caps) {
@@ -619,13 +622,17 @@
     }
     // Clamp: keep every locked cap as-is, regenerate the rest from the floor (unlocked, disposable).
     function regenCaps(note, tracks) {
-        var caps = note.capillaries || [];
-        var locked = caps.filter(function (c) { return c.lock; });
-        var lockedKeys = {};
-        locked.forEach(function (c) { lockedKeys[facetKey(c)] = 1; });
-        var out = locked.slice();
+        var prev = {};
+        (note.capillaries || []).forEach(function (c) { prev[facetKey(c)] = c; });   // index the previous caps
+        var out = [], have = {};
+        (note.capillaries || []).forEach(function (c) { if (c.lock) { out.push(c); have[facetKey(c)] = 1; } });   // locked clamp
         deriveFloor(note.body, note.id, tracks).forEach(function (c) {
-            if (!lockedKeys[facetKey(c)]) out.push(c);
+            var k = facetKey(c);
+            if (have[k]) return;
+            var p = prev[k];
+            // keep a prior MODEL fill (don't flash back to the unfilled "…"); the model updates it next
+            out.push((p && p.author === 'model') ? p : c);
+            have[k] = 1;
         });
         return out;
     }
@@ -736,46 +743,25 @@
         }
     }
 
-    // ---- the NEURAL model-pass -- runtime owns the prompt + the source-fidelity fence ------------------
-    // Contract: window.CUE_MODELPASS(prompt, temp) -> Promise<string> of newline-separated questions. The
-    // provider is JUST a generator (the paired runtime's local model); it is untrusted. The RUNTIME owns
-    // correctness: it builds the content-constrained prompt, and it runs the SOURCE-FIDELITY FILTER on the
-    // output. A generated question survives only if every track it names is one the NOTE itself names --
-    // metadata may not invent content. So a weak model stays safe: good questions pass, fabricated
-    // connections are dropped before they ever enter the pool. Validated against qwen2.5 1.5b/3b/7b.
-    function buildModelPrompt(note, tracks) {
-        var names = Object.keys(tracks || {});
-        return 'You read a short work note and write terse INFERENCES about it -- what it is really about, '
-            + 'what it implies, what it connects to, or what state it signals.\n\nRules:\n- Use ONLY what the '
-            + 'note says. Do NOT invent names, dates, numbers, or facts.\n- Each inference is a short '
-            + 'statement (<= 12 words), not a question.\n- Output exactly 3 inferences, one per line. No '
-            + 'numbering, no preamble.\n\nNote: "' + String(note.body || '').trim() + '"\n'
-            + (names.length ? 'Active tracks: ' + names.join(', ') + '.\n' : '') + '\nInferences:';
+    // ---- the model FILLS THE FORM ---------------------------------------------------------------------
+    // The schema questions are the FIELDS; the model's ANSWERS are the VALUES. The field (question) is stable
+    // -- facetKey keys on it -- so the value swaps IN PLACE every heartbeat: the words pulse, vary more at
+    // higher temperature, and refresh whenever the note text changes. Untrusted model, runtime owns the
+    // fence: per answer, if it names a track the note doesn't name, it's blanked (never invents content).
+    // Contract: window.CUE_MODELPASS(prompt, temp) -> Promise<string>, one answer per line, in field order.
+    function buildFormPrompt(note) {
+        var qs = QUESTION_SCHEMA.map(function (q, i) { return (i + 1) + '. ' + q; }).join('\n');
+        return 'A short work note, and a FORM to fill about it. Answer each question in a few words (<= 10), '
+            + 'using ONLY the note. If the note does not say, answer "unclear".\n\nNote: "'
+            + String(note.body || '').trim() + '"\n\nForm:\n' + qs
+            + '\n\nAnswers (one per line, in the SAME order, no numbering):';
     }
-    function _cleanQuestion(line) { return String(line || '').replace(/^[\s\-*\d.)]+/, '').replace(/\s+/g, ' ').trim(); }
-    // The content/metadata fence: drop a question that names a track the NOTE does not name (an invented chain).
-    function sourceFidelityFilter(questions, note, tracks) {
-        var body = String(note.body || '').toLowerCase(), names = Object.keys(tracks || {});
-        return questions.filter(function (q) {
-            if (!q || q.length < 6) return false;
-            var low = q.toLowerCase();
-            for (var i = 0; i < names.length; i++) {
-                var n = names[i].toLowerCase();
-                if (low.indexOf(n) >= 0 && body.indexOf(n) < 0) return false;   // names a track the note never did
-            }
-            return true;
-        });
-    }
-    function questionsToCaps(questions, note, tracks, temp) {
-        var body = String(note.body || '').toLowerCase(), base = [{ rel: 'derived-from', to: note.id }];
-        return questions.map(function (q) {
-            var edges = base, low = q.toLowerCase();
-            for (var name in tracks) {                                   // chain only to a track BOTH the note and the question name
-                var ln = name.toLowerCase();
-                if (body.indexOf(ln) >= 0 && low.indexOf(ln) >= 0) { edges = base.concat([{ rel: 'ref', to: tracks[name] }]); break; }
-            }
-            return _capTok('infers: ' + q, { heat: 110 + Math.round(temp * 40), recency: 255, salience: 160 + Math.round(temp * 30) }, edges, 'model');
-        });
+    function _cleanAnswer(line) { return String(line || '').replace(/^[\s\-*\d.)]+/, '').replace(/\s+/g, ' ').trim().slice(0, 80); }
+    function _fenceAnswer(a, note, tracks) {   // source-fidelity: blank an answer that names a track the note doesn't
+        if (!a) return '';
+        var low = a.toLowerCase(), body = String(note.body || '').toLowerCase();
+        for (var name in tracks) { var n = name.toLowerCase(); if (low.indexOf(n) >= 0 && body.indexOf(n) < 0) return ''; }
+        return a;
     }
     var _neuralBusy = false;
     function runModelPass(tracks) {
@@ -787,16 +773,20 @@
         Promise.all(notes.map(function (n) {
             var lockedKeys = {};
             (n.capillaries || []).forEach(function (c) { if (c.lock) lockedKeys[facetKey(c)] = 1; });
-            return Promise.resolve(window.CUE_MODELPASS(buildModelPrompt(n, tracks), temp)).then(function (text) {
-                var raw = String(text || '').split('\n').map(_cleanQuestion).filter(Boolean);
-                var valid = sourceFidelityFilter(raw, n, tracks).slice(0, 1 + Math.round(temp * 2));
-                if (!valid.length) return;
-                var caps = questionsToCaps(valid, n, tracks, temp);
+            var bodyLow = String(n.body || '').toLowerCase(), base = [{ rel: 'derived-from', to: n.id }];
+            return Promise.resolve(window.CUE_MODELPASS(buildFormPrompt(n), temp)).then(function (text) {
+                var answers = String(text || '').split('\n').map(_cleanAnswer).filter(Boolean);
+                var filled = QUESTION_SCHEMA.map(function (q, i) {       // the model's answer fills each field, in order
+                    var a = _fenceAnswer(answers[i] || '', n, tracks) || '…';
+                    var edges = base, low = a.toLowerCase();
+                    for (var name in tracks) { var ln = name.toLowerCase(); if (bodyLow.indexOf(ln) >= 0 && low.indexOf(ln) >= 0) { edges = base.concat([{ rel: 'ref', to: tracks[name] }]); break; } }
+                    return _capTok(q + ' — ' + a, { heat: 120 + Math.round(temp * 40), recency: 255, salience: 170 }, edges, 'model');
+                });
                 var byKey = {};
-                (n.capillaries || []).forEach(function (c) {            // keep locked + non-neural; drop old unlocked neural
+                (n.capillaries || []).forEach(function (c) {            // keep locked + non-model (anchors + unfilled fields)
                     if (c.lock || c.author !== 'model') byKey[facetKey(c)] = c;
                 });
-                caps.forEach(function (c) { if (!lockedKeys[facetKey(c)]) byKey[facetKey(c)] = c; });
+                filled.forEach(function (c) { if (!lockedKeys[facetKey(c)]) byKey[facetKey(c)] = c; });   // the fill overrides its field
                 var merged = Object.keys(byKey).map(function (k) { return byKey[k]; });
                 var sig = capSig(merged);
                 if (sig === n._capSig) return;
@@ -804,7 +794,7 @@
             }).catch(function () {});
         })).then(function () {
             _neuralBusy = false;
-            refreshCapStacks(); flashUnlocked(); flashBand(); paintBand('neural+');
+            refreshCapStacks(); flashUnlocked(); flashBand(); paintBand('filled');
         });
     }
 
@@ -818,9 +808,8 @@
             n._capSig = capSig(n.capillaries);
         });
         refreshCapStacks();                                  // re-render every tick so the regen is VISIBLE
-        renderHorizon();                                     // recompose the horizon from the live pool
+        renderHorizon();                                     // recompose the horizon from the live (potential) read
         flashHorizon();
-        renderVpool();                                       // the pool cloud breathes with the live variation
         flashUnlocked();                                     // pulse the unlocked fields; locked stay still
         flashBand();
         paintBand('regen');
@@ -1326,11 +1315,12 @@
         var out = [];
         allNotes().forEach(function (n) {
             (n.capillaries || []).forEach(function (c) {
-                var b = String(c.body || ''), m = b.indexOf('ask: ') === 0 ? 5 : (b.indexOf('infers: ') === 0 ? 8 : -1);
-                if (m < 0) return;
+                var b = String(c.body || ''), d = b.indexOf(' — ');
+                if (d <= 0) return;                          // form fills only
+                var a = b.slice(d + 3).trim(); if (!a || a === '…') return;   // skip unfilled fields
                 var ref = (c.edges || []).filter(function (e) { return e.rel === 'ref'; })[0];
-                if (!c.lock && !ref) return;                 // Horizon surfaces only LOCKED or CHAINED items, not generic schema
-                out.push({ q: b.slice(m).trim(), lock: c.lock ? 1 : 0, sal: (c.axes || {}).salience || 0, ref: ref ? ref.to : null });
+                if (!c.lock && !ref) return;                 // Horizon surfaces only LOCKED or CHAINED fills
+                out.push({ q: a, lock: c.lock ? 1 : 0, sal: (c.axes || {}).salience || 0, ref: ref ? ref.to : null });
             });
         });
         // user-signal (locked) first, then chain-bearing, then stickiest
@@ -2053,9 +2043,8 @@
     function pooledTokens() {
         var byId = {}, order = [];
         function add(t) { var id = _tokenId(t); if (!byId[id]) { byId[id] = t; order.push(id); } else if (((t.axes || {}).heat || 0) > ((byId[id].axes || {}).heat || 0)) byId[id] = t; }
-        _takeBank.forEach(function (tk) { (tk.tokens || []).forEach(add); });   // the banked pool (chains preserved)
-        liveTokens().forEach(add);                                             // + the live, not-yet-pushed tokens
-        return order.map(function (id) { return byId[id]; });
+        _takeBank.forEach(function (tk) { (tk.tokens || []).forEach(add); });   // the POOL = banked (PUSHED) tokens only --
+        return order.map(function (id) { return byId[id]; });                  // the live form fills are POTENTIAL until a push mints them
     }
     _loadBank();
 
@@ -2292,6 +2281,7 @@
         var b = String(t.body || '');
         if (t.kind === 'track') return b.replace(/\s*--\s*\d+%\s*$/, '');
         if (t.kind === 'capillary') {
+            var d = b.indexOf(' — '); if (d > 0) { var v = b.slice(d + 3).trim(); return v === '…' ? '' : v; }   // a form field -> its value
             var i = b.indexOf(':'); var pre = b.slice(0, i).trim();
             if (pre === 'slug' || pre === 'kind') return '';
             return b.slice(i + 1).trim();
