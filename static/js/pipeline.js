@@ -814,54 +814,64 @@
         return a.replace(re, '').trim();
     }
     var _neuralBusy = false;
+    // Fill ONE note's form with the model. Returns whether its caps changed. The single in-browser engine
+    // does one generation at a time, so runModelPass drives these SEQUENTIALLY -- firing them concurrently
+    // only fills the first.
+    function fillOne(n, tracks, temp) {
+        var lockedKeys = {};
+        (n.capillaries || []).forEach(function (c) { if (c.lock) lockedKeys[facetKey(c)] = 1; });
+        var bodyLow = String(n.body || '').toLowerCase(), base = [{ rel: 'derived-from', to: n.id }];
+        return Promise.resolve(window.CUE_MODELPASS(buildFormPrompt(n), temp)).then(function (text) {
+            var answers = String(text || '').split('\n').map(_cleanAnswer).filter(Boolean);
+            var priorByKey = {};
+            (n.capillaries || []).forEach(function (c) { priorByKey[facetKey(c)] = c; });
+            var filled = FIELD_SCHEMA.map(function (f, i) {          // the model's value fills each field, in order
+                var prior = priorByKey['fill:' + f.k.toLowerCase()];
+                // HELD (the model's soft commitment): carry the value, the model SKIPS it -- until it has been
+                // held HOLD_TTL beats, then re-open to re-verify. (A locked field was already kept, above.)
+                if (prior && prior.hold) {
+                    var age = (prior._held || 0) + 1;
+                    if (age < HOLD_TTL) { prior._held = age; return prior; }
+                }
+                var a = _stripFieldPrefix(answers[i] || '', f.k) || '…';
+                var body = f.k + ' — ' + a;
+                // convergence IS the hold call: a value unchanged from last beat is the model holding itself steady
+                var stab = (prior && prior.body === body && a !== '…') ? ((prior._stab || 0) + 1) : 0;
+                // EXPANSION is allowed in the text (tags add terms not in the note); only a CHAIN is fenced --
+                // an edge forms only if the note AND the value name the same track, so no fabricated connections.
+                var edges = base, low = a.toLowerCase();
+                for (var name in tracks) { var ln = name.toLowerCase(); if (bodyLow.indexOf(ln) >= 0 && low.indexOf(ln) >= 0) { edges = base.concat([{ rel: 'ref', to: tracks[name] }]); break; } }
+                var cap = _capTok(body, { heat: 120 + Math.round(temp * 40), recency: 255, salience: 170 }, edges, 'model');
+                cap._stab = stab; cap.hold = stab >= HOLD_AT; cap._held = 0;
+                return cap;
+            });
+            var byKey = {};
+            (n.capillaries || []).forEach(function (c) {            // keep locked + non-model (anchors + unfilled fields)
+                if (c.lock || c.author !== 'model') byKey[facetKey(c)] = c;
+            });
+            filled.forEach(function (c) { if (!lockedKeys[facetKey(c)]) byKey[facetKey(c)] = c; });   // the fill overrides its field
+            var merged = Object.keys(byKey).map(function (k) { return byKey[k]; });
+            var sig = capSig(merged);
+            if (sig === n._capSig) return false;
+            n.capillaries = merged; n._capSig = sig;
+            return true;
+        }).catch(function () { return false; });
+    }
     function runModelPass(tracks) {
         if (!window.CUE_MODELPASS || _neuralBusy || !_live()) return;    // live only (paired/dev) -- never on bogus public data
         var temp = typeof window.CUE_TEMP === 'number' ? window.CUE_TEMP : 0;
         var notes = allNotes().filter(function (n) { return String(n.body || '').trim(); });
         if (!notes.length) return;
-        _neuralBusy = true;                                             // one batch at a time -> no pile-up across beats
-        Promise.all(notes.map(function (n) {
-            var lockedKeys = {};
-            (n.capillaries || []).forEach(function (c) { if (c.lock) lockedKeys[facetKey(c)] = 1; });
-            var bodyLow = String(n.body || '').toLowerCase(), base = [{ rel: 'derived-from', to: n.id }];
-            return Promise.resolve(window.CUE_MODELPASS(buildFormPrompt(n), temp)).then(function (text) {
-                var answers = String(text || '').split('\n').map(_cleanAnswer).filter(Boolean);
-                var priorByKey = {};
-                (n.capillaries || []).forEach(function (c) { priorByKey[facetKey(c)] = c; });
-                var filled = FIELD_SCHEMA.map(function (f, i) {          // the model's value fills each field, in order
-                    var prior = priorByKey['fill:' + f.k.toLowerCase()];
-                    // HELD (the model's soft commitment): carry the value, the model SKIPS it -- until it has been
-                    // held HOLD_TTL beats, then re-open to re-verify. (A locked field was already kept, above.)
-                    if (prior && prior.hold) {
-                        var age = (prior._held || 0) + 1;
-                        if (age < HOLD_TTL) { prior._held = age; return prior; }
-                    }
-                    var a = _stripFieldPrefix(answers[i] || '', f.k) || '…';
-                    var body = f.k + ' — ' + a;
-                    // convergence IS the hold call: a value unchanged from last beat is the model holding itself steady
-                    var stab = (prior && prior.body === body && a !== '…') ? ((prior._stab || 0) + 1) : 0;
-                    // EXPANSION is allowed in the text (tags add terms not in the note); only a CHAIN is fenced --
-                    // an edge forms only if the note AND the value name the same track, so no fabricated connections.
-                    var edges = base, low = a.toLowerCase();
-                    for (var name in tracks) { var ln = name.toLowerCase(); if (bodyLow.indexOf(ln) >= 0 && low.indexOf(ln) >= 0) { edges = base.concat([{ rel: 'ref', to: tracks[name] }]); break; } }
-                    var cap = _capTok(body, { heat: 120 + Math.round(temp * 40), recency: 255, salience: 170 }, edges, 'model');
-                    cap._stab = stab; cap.hold = stab >= HOLD_AT; cap._held = 0;
-                    return cap;
-                });
-                var byKey = {};
-                (n.capillaries || []).forEach(function (c) {            // keep locked + non-model (anchors + unfilled fields)
-                    if (c.lock || c.author !== 'model') byKey[facetKey(c)] = c;
-                });
-                filled.forEach(function (c) { if (!lockedKeys[facetKey(c)]) byKey[facetKey(c)] = c; });   // the fill overrides its field
-                var merged = Object.keys(byKey).map(function (k) { return byKey[k]; });
-                var sig = capSig(merged);
-                if (sig === n._capSig) return;
-                n.capillaries = merged; n._capSig = sig;
-            }).catch(function () {});
-        })).then(function () {
-            _neuralBusy = false;
-            refreshCapStacks(); flashUnlocked(); flashBand(); paintBand('filled');
-        });
+        _neuralBusy = true;                                             // one cycle at a time -> no pile-up across beats
+        var i = 0;
+        function step() {
+            if (i >= notes.length) { _neuralBusy = false; flashBand(); paintBand('filled'); return; }   // cycle complete
+            fillOne(notes[i++], tracks, temp).then(function (changed) {
+                if (changed) { refreshCapStacks(); flashUnlocked(); }   // render each note AS it fills -> you watch them cycle
+                step();                                                 // next note, sequentially (one engine, one at a time)
+            });
+        }
+        step();
     }
 
     function heartbeat() {
