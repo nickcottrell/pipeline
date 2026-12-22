@@ -1485,7 +1485,8 @@
         var s = state.substrate;
         var meta = document.querySelector('[data-window-meta]');
         if (!meta) return;
-        meta.textContent = 'Window anchor: ' + (s.today || '') + ' · demo substrate';
+        var ver = (window.MAESTRO_JS && window.MAESTRO_JS.version) ? ' · ' + window.MAESTRO_JS.version : '';
+        meta.textContent = 'Window anchor: ' + (s.today || '') + ' · demo substrate' + ver;
     }
 
     function renderAll() {
