@@ -9,7 +9,7 @@
          revalidated). Keep in step with index.html; bump on every deploy.
          Read it in the console with  MAESTRO_JS.version -->
     <script>
-      window.MAESTRO_JS = { version: "v0.6.47", built: "2026-12-21", view: "pipeline" };
+      window.MAESTRO_JS = { version: "v0.6.48", built: "2026-12-21", view: "pipeline" };
       console.log(
         "%c maestro-js " + window.MAESTRO_JS.version +
         " %c pipeline · " + window.MAESTRO_JS.built + " ",
@@ -386,7 +386,7 @@
         }
         .pipeline-vpool {
             border-top: 1px solid var(--border-subtle, rgba(255,255,255,0.08));
-            padding-top: 0.85rem;
+            padding-top: 0.5rem;
         }
         .pipeline-vpool__header {
             display: flex;
@@ -670,9 +670,9 @@
         <!-- V-Pool: metadata under the board -- a flat LIST OF FACTS from the live pool (event dates,
              upcoming schedule items, what's known/floating in context). Reads like facts; the queryable
              substrate. Hidden until paired: it's YOUR data, only when the card's in and the loop's closed. -->
-        <section class="pipeline-vpool mb-md" aria-label="V-Pool — facts, known &amp; floating" data-vpool hidden>
+        <section class="pipeline-vpool mb-md" aria-label="active context — the live datastream" data-vpool hidden>
             <div class="pipeline-vpool__header">
-                <h2 class="font-sm text-tertiary">V-Pool</h2>
+                <h2 class="font-xs text-tertiary" style="font-family:ui-monospace,Menlo,monospace;letter-spacing:0.04em;text-transform:lowercase;">active context</h2>
                 <span class="pipeline-vpool__status font-xs text-tertiary" data-vpool-status aria-live="polite"></span>
             </div>
             <ul class="pipeline-vpool__list" data-vpool-list></ul>
@@ -705,7 +705,7 @@
     <script src="./static/js/takes.js?v=v0.6.9" defer></script>
     <!-- Re-anchors the synthetic week to today; defer keeps it before pipeline.js. -->
     <script src="./static/js/substrate-date.js?v=v0.6.9" defer></script>
-    <script src="./static/js/pipeline.js?v=v0.6.47" defer></script>
+    <script src="./static/js/pipeline.js?v=v0.6.48" defer></script>
     <!-- In-browser model-pass (WebLLM, WebGPU). Opt-in + lazy; provides window.CUE_MODELPASS. -->
     <script src="./static/js/pipeline-modelpass.js?v=v0.6.42" defer></script>
     <!-- Hover/press/slider sound FX for the whole surface (dumb WebAudio, no deps). -->
