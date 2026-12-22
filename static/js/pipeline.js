@@ -88,6 +88,15 @@
     };
 
     // Why isn't the form filling?  cueDiag() in the console reports which of the two gates is closed.
+    // "what changed?" -> the top changes since the last push (slider moves + notes added/removed).
+    window.cueChanged = function (n) {
+        n = n || 3;
+        var out = (typeof _lastChanges !== 'undefined' ? _lastChanges : []).slice(0, n);
+        console.log('[cue] what changed (top ' + out.length + '):');
+        if (!out.length) console.log('  (nothing yet -- push, change the board, push again)');
+        out.forEach(function (c) { console.log('  · ' + c.text); });
+        return out.map(function (c) { return c.text; });
+    };
     window.cueDiag = function () {
         var d = {
             model_loaded: !!window.CUE_MODELPASS,          // did "load neural" finish? (needs WebGPU)
@@ -1426,7 +1435,8 @@
         var part = hr < 5 ? 'Late night' : hr < 12 ? 'Morning' : hr < 17 ? 'Afternoon' : hr < 21 ? 'Evening' : 'Night';
         var lines = [];
         var notes = allNotes().filter(function (n) { return n.created_at; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; });
-        if (notes.length) lines.push('Lately — ' + (notes[0].body || '').slice(0, 60) + '.');     // short recent intro
+        if (_lastChanges && _lastChanges.length) lines.push('Changed — ' + _lastChanges.slice(0, 3).map(function (c) { return c.text; }).join(' · '));
+        else if (notes.length) lines.push('Lately — ' + (notes[0].body || '').slice(0, 60) + '.');     // recent intro
         lines.push(part + ', ' + nd.toLocaleDateString(undefined, { weekday: 'long' }) +
             (near.length ? ' — right now: ' + near.map(function (e) { return e.title; }).join(' · ')
                          : ' — nothing on the clock right now') + '.');
@@ -2183,16 +2193,39 @@
                  id: 'mv_' + _hashStr(mv.tag + mv.from + mv.to + Date.now()).toString(16), at: null };
     }
 
-    // Push: mint a chained token bundle, read the slider delta, BANK it, then (dual-mode) snapshot the
-    // surface -- PAIRED to YOUR node's vpool (POST /take), UNPAIRED to the local store. UI verb is "Push".
+    var _lastChanges = [];
+    function _takeNoteIds(take) { var s = {}; (take.tokens || []).forEach(function (t) { (t.edges || []).forEach(function (e) { if (e.rel === 'derived-from') s[e.to] = 1; }); }); return s; }
+    // Everything that changed since the LAST take: slider moves (detectMoves) + notes added / removed. Ranked
+    // by significance so "what changed?" answers the top few. Stored (_lastChanges) + emitted as hot tokens.
+    function detectChanges(newTake) {
+        if (!_takeBank.length) return [];
+        var changes = [];
+        detectMoves(newTake).forEach(function (mv) {
+            changes.push({ text: (mv.dir === 'up' ? '↑ ' : '↓ ') + mv.name + ' ' + mv.from + '→' + mv.to, heat: 255 });
+        });
+        var last = _takeBank[_takeBank.length - 1], pn = _takeNoteIds(last), nn = _takeNoteIds(newTake), byId = {};
+        allNotes().forEach(function (n) { byId[n.id] = n; });
+        Object.keys(nn).forEach(function (id) { if (!pn[id]) { var n = byId[id]; changes.push({ text: '+ note: ' + String((n && n.body) || '').slice(0, 44), heat: 210 }); } });
+        Object.keys(pn).forEach(function (id) { if (!nn[id]) changes.push({ text: '− note removed', heat: 190 }); });
+        return changes.sort(function (a, b) { return b.heat - a.heat; });
+    }
+    function changeToken(ch) {
+        return { v: 1, kind: 'change', body: ch.text, value: _capHex(255, 255, 120),
+                 axes: { heat: ch.heat || 200, recency: 255, salience: 255 }, author: 'user',
+                 edges: [], lock: false, hold: false, ttl: CAP_TTL, id: 'ch_' + _hashStr(ch.text + Date.now()).toString(16), at: null };
+    }
+
+    // Push: mint a chained token bundle, read the full DELTA, BANK it, then (dual-mode) snapshot the surface
+    // -- PAIRED to YOUR node's vpool (POST /take), UNPAIRED to the local store. UI verb is "Push".
     function pushTake() {
         var take = mintTakeJS();                       // mint the bundle -- track tokens reflect the live sliders
-        var moves = detectMoves(take);                 // slider deltas vs the LAST take -> the user's focus signal
-        moves.forEach(function (mv) { take.tokens.push(moveToken(mv)); });   // the moves ride INTO the take
-        if (moves.length) take.token_count = take.tokens.length;
+        var changes = detectChanges(take);             // everything that changed vs the LAST take (moves + notes)
+        _lastChanges = changes;                        // -> cueChanged() and the Horizon "Changed" line
+        changes.forEach(function (ch) { take.tokens.push(changeToken(ch)); });   // changes ride INTO the take (hot)
+        if (changes.length) take.token_count = take.tokens.length;
         bankTake(take);                                // and bank it -> the pool accumulates
         renderVpool();
-        if (moves.length) log().beat('moved · ' + moves.map(function (m) { return (m.dir === 'up' ? '↑' : '↓') + ' ' + m.name + ' ' + m.from + '→' + m.to; }).join(' · '));
+        if (changes.length) log().beat('changed · ' + changes.slice(0, 3).map(function (c) { return c.text; }).join(' · '));
         if (cueToken()) {
             return fetch(NODE_URL + '/take', {
                 method: 'POST',
@@ -2436,7 +2469,7 @@
     var _poolWords = [], _vpoolFilter = 'all';
     function _tokenCat(t) {
         if (t.kind === 'track') return 'tracks';
-        if (t.kind === 'move') return 'moves';
+        if (t.kind === 'move' || t.kind === 'change') return 'changes';
         if (t.kind === 'capillary') {
             var b = String(t.body || ''), d = b.indexOf(' — ');
             if (d > 0) return b.slice(0, d).trim().toLowerCase();           // gist / tags / matters
