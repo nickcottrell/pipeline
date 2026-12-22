@@ -105,14 +105,26 @@
     };
 
     // Why isn't the form filling?  cueDiag() in the console reports which of the two gates is closed.
-    // "what changed?" -> the top changes since the last push (slider moves + notes added/removed).
-    window.cueChanged = function (n) {
-        n = n || 3;
-        var out = (typeof _lastChanges !== 'undefined' ? _lastChanges : []).slice(0, n);
-        console.log('[cue] what changed (top ' + out.length + '):');
+    // "what changed?" -> ask the RUNTIME. It holds the takes, so it answers: GET /diff (diff the two latest
+    // snapshots). Paired -> the node answers; unpaired -> the local echo (detectChanges from the last push).
+    function _localChanged(n) {
+        var out = (typeof _lastChanges !== 'undefined' ? _lastChanges : []).slice(0, n || 3);
+        console.log('[cue] what changed (local echo, top ' + out.length + '):');
         if (!out.length) console.log('  (nothing yet -- push, change the board, push again)');
         out.forEach(function (c) { console.log('  · ' + c.text); });
         return out.map(function (c) { return c.text; });
+    }
+    window.cueChanged = function (n) {
+        n = n || 3;
+        if (!cueToken()) return Promise.resolve(_localChanged(n));
+        return fetch(NODE_URL + '/diff?surface=pipeline', { headers: { 'Authorization': 'Bearer ' + cueToken() } })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) {
+                if (!d) throw new Error('no /diff');
+                console.log('[cue] what changed (runtime /diff):', d);
+                return d;
+            })
+            .catch(function (e) { console.warn('[cue] /diff unavailable (' + (e && e.message) + ') -- local echo'); return _localChanged(n); });
     };
     window.cueDiag = function () {
         var d = {
