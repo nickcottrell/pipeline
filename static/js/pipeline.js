@@ -356,7 +356,7 @@
 
         li.appendChild(row);
 
-        if (track.token) li.appendChild(renderTokenCard(track.token, 'substrate.json · projects'));
+        li.appendChild(renderTokenCard(trackToken(track), 'substrate.json · projects'));
 
         // Notes panel (data-node-type=project, data-node-id=<tag>).
         var notesPanel = document.createElement('div');
@@ -1378,7 +1378,7 @@
     }
     function poolMagnets() {
         var s = state.substrate || {}, out = [];
-        (s.projects || []).forEach(function (p) { if (p && p.name && !p.muted && p.token) out.push({ name: p.name, heat: (p.token.axes || {}).heat || 0 }); });
+        (s.projects || []).forEach(function (p) { if (p && p.name && !p.muted) out.push({ name: p.name, heat: trackToken(p).axes.heat }); });
         (s.routines || []).forEach(function (r) { if (r && r.name && r.token) out.push({ name: r.name, heat: (r.token.axes || {}).heat || 0 }); });
         return out.sort(function (a, b) { return b.heat - a.heat; });
     }
@@ -2113,16 +2113,31 @@
         try { localStorage.setItem(key, JSON.stringify(_takeBank.slice(-TAKE_CAP))); } catch (e) {}
     }
     function _tokenId(t) { return t.id || _hashStr(t.kind + '|' + t.body + '|' + t.value + '|' + t.author).toString(16); }
+    // The track token, derived from the CURRENT completion (not a stale baked field) so a slider move actually
+    // changes it -> the take differs -> the push can read the delta. `tag` carries the track identity for
+    // delta-matching (the content id changes with the %, as it should).
+    function trackToken(p) {
+        var comp = Math.round((p && p.completion) || 0);
+        var clip = _capClip(comp * 2.55);
+        return { v: 1, kind: 'track', tag: p.tag, body: (p.name || '') + ' -- ' + comp + '%',
+                 value: _capHex(clip, 255, clip), axes: { heat: clip, recency: 255, salience: clip },
+                 author: 'pipeline', edges: [], lock: false, hold: false, ttl: CAP_TTL, at: null };
+    }
     function liveTokens() {
         var s = state.substrate || {}, toks = [];
-        function fromNode(node) { if (node.token) toks.push(node.token); (node.notes || []).forEach(function (n) { (n.capillaries || []).forEach(function (c) { toks.push(c); }); }); }
-        (s.projects || []).forEach(fromNode);
-        (s.routines || []).forEach(fromNode);
+        (s.projects || []).forEach(function (p) {
+            toks.push(trackToken(p));                             // live track token -- reflects the slider NOW
+            (p.notes || []).forEach(function (n) { (n.capillaries || []).forEach(function (c) { toks.push(c); }); });
+        });
+        (s.routines || []).forEach(function (r) {
+            if (r.token) toks.push(r.token);
+            (r.notes || []).forEach(function (n) { (n.capillaries || []).forEach(function (c) { toks.push(c); }); });
+        });
         return toks;
     }
     function mintTakeJS() {
         var toks = liveTokens().map(function (t) {
-            return { kind: t.kind, body: t.body, value: t.value, axes: t.axes, author: t.author, edges: t.edges || [], lock: !!t.lock, ttl: t.ttl, id: _tokenId(t), at: t.at || null };
+            return { kind: t.kind, tag: t.tag, body: t.body, value: t.value, axes: t.axes, author: t.author, edges: t.edges || [], lock: !!t.lock, ttl: t.ttl, id: _tokenId(t), at: t.at || null };
         });
         var ids = toks.map(function (t) { return t.id; }).sort();
         return { v: 1, kind: 'take', take_id: 'tk_' + _hashStr(ids.join('')).toString(16), session: _session, seq: _takeBank.length, at: new Date().toISOString(), token_count: toks.length, tokens: toks };
@@ -2139,12 +2154,43 @@
     }
     _loadBank();
 
-    // Push: mint a chained token bundle, BANK it, then (dual-mode) snapshot the surface -- PAIRED to YOUR
-    // node's vpool (POST /take), UNPAIRED to the local store. The UI verb is always "Push".
+    function _pctOf(body) { var m = String(body || '').match(/(\d+)%\s*$/); return m ? parseInt(m[1], 10) : null; }
+    // Diff the new take's track tokens against the LAST take's (by tag) -> the slider moves the user just made.
+    // A push, a slider move, another push is how the user says "this is what I'm focused on -- and the direction."
+    function detectMoves(newTake) {
+        var last = _takeBank.length ? _takeBank[_takeBank.length - 1] : null;
+        if (!last) return [];
+        var prev = {};
+        (last.tokens || []).forEach(function (t) { if (t.kind === 'track' && t.tag) prev[t.tag] = _pctOf(t.body); });
+        var moves = [];
+        (newTake.tokens || []).forEach(function (t) {
+            if (t.kind !== 'track' || !t.tag || !(t.tag in prev)) return;
+            var from = prev[t.tag], to = _pctOf(t.body);
+            if (from == null || to == null || from === to) return;
+            moves.push({ tag: t.tag, name: String(t.body).replace(/\s*--.*$/, '').trim(), from: from, to: to, dir: to > from ? 'up' : 'down' });
+        });
+        return moves;
+    }
+    function moveToken(mv) {
+        var arrow = mv.dir === 'up' ? '↑' : '↓';
+        return { v: 1, kind: 'move', tag: mv.tag,
+                 body: 'moved: ' + mv.name + ' ' + mv.from + '→' + mv.to + ' ' + arrow,
+                 value: _capHex(255, 255, mv.dir === 'up' ? 255 : 40),   // a deliberate user move -> HOT focus signal
+                 axes: { heat: 255, recency: 255, salience: 255 }, author: 'user',
+                 edges: [{ rel: 'ref', to: mv.tag }], lock: false, hold: false, ttl: CAP_TTL,
+                 id: 'mv_' + _hashStr(mv.tag + mv.from + mv.to + Date.now()).toString(16), at: null };
+    }
+
+    // Push: mint a chained token bundle, read the slider delta, BANK it, then (dual-mode) snapshot the
+    // surface -- PAIRED to YOUR node's vpool (POST /take), UNPAIRED to the local store. UI verb is "Push".
     function pushTake() {
-        var take = mintTakeJS();                       // B: mint the chained bundle
+        var take = mintTakeJS();                       // mint the bundle -- track tokens reflect the live sliders
+        var moves = detectMoves(take);                 // slider deltas vs the LAST take -> the user's focus signal
+        moves.forEach(function (mv) { take.tokens.push(moveToken(mv)); });   // the moves ride INTO the take
+        if (moves.length) take.token_count = take.tokens.length;
         bankTake(take);                                // and bank it -> the pool accumulates
         renderVpool();
+        if (moves.length) log().beat('moved · ' + moves.map(function (m) { return (m.dir === 'up' ? '↑' : '↓') + ' ' + m.name + ' ' + m.from + '→' + m.to; }).join(' · '));
         if (cueToken()) {
             return fetch(NODE_URL + '/take', {
                 method: 'POST',
