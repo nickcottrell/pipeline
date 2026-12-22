@@ -105,26 +105,14 @@
     };
 
     // Why isn't the form filling?  cueDiag() in the console reports which of the two gates is closed.
-    // "what changed?" -> ask the RUNTIME. It holds the takes, so it answers: GET /diff (diff the two latest
-    // snapshots). Paired -> the node answers; unpaired -> the local echo (detectChanges from the last push).
-    function _localChanged(n) {
-        var out = (typeof _lastChanges !== 'undefined' ? _lastChanges : []).slice(0, n || 3);
-        console.log('[cue] what changed (local echo, top ' + out.length + '):');
-        if (!out.length) console.log('  (nothing yet -- push, change the board, push again)');
-        out.forEach(function (c) { console.log('  · ' + c.text); });
-        return out.map(function (c) { return c.text; });
-    }
-    window.cueChanged = function (n) {
-        n = n || 3;
-        if (!cueToken()) return Promise.resolve(_localChanged(n));
+    // "what changed?" -> ONLY the runtime answers. It holds the takes; GET /diff diffs the two latest.
+    // No local fallback: unpaired means no runtime means no answer. There is no other way.
+    window.cueChanged = function () {
+        if (!cueToken()) { console.log('[cue] what changed? -- not paired. Only the runtime answers; pair to ask.'); return Promise.resolve(null); }
         return fetch(NODE_URL + '/diff?surface=pipeline', { headers: { 'Authorization': 'Bearer ' + cueToken() } })
             .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (d) {
-                if (!d) throw new Error('no /diff');
-                console.log('[cue] what changed (runtime /diff):', d);
-                return d;
-            })
-            .catch(function (e) { console.warn('[cue] /diff unavailable (' + (e && e.message) + ') -- local echo'); return _localChanged(n); });
+            .then(function (d) { console.log('[cue] what changed (runtime /diff):', d); return d; })
+            .catch(function (e) { console.warn('[cue] /diff failed:', e && e.message); return null; });
     };
     window.cueDiag = function () {
         var d = {
@@ -1464,8 +1452,7 @@
         var part = hr < 5 ? 'Late night' : hr < 12 ? 'Morning' : hr < 17 ? 'Afternoon' : hr < 21 ? 'Evening' : 'Night';
         var lines = [];
         var notes = allNotes().filter(function (n) { return n.created_at; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; });
-        if (_lastChanges && _lastChanges.length) lines.push('Changed — ' + _lastChanges.slice(0, 3).map(function (c) { return c.text; }).join(' · '));
-        else if (notes.length) lines.push('Lately — ' + (notes[0].body || '').slice(0, 60) + '.');     // recent intro
+        if (notes.length) lines.push('Lately — ' + (notes[0].body || '').slice(0, 60) + '.');     // recent intro
         lines.push(part + ', ' + nd.toLocaleDateString(undefined, { weekday: 'long' }) +
             (near.length ? ' — right now: ' + near.map(function (e) { return e.title; }).join(' · ')
                          : ' — nothing on the clock right now') + '.');
@@ -2195,66 +2182,14 @@
     }
     _loadBank();
 
-    function _pctOf(body) { var m = String(body || '').match(/(\d+)%\s*$/); return m ? parseInt(m[1], 10) : null; }
-    // Diff the new take's track tokens against the LAST take's (by tag) -> the slider moves the user just made.
-    // A push, a slider move, another push is how the user says "this is what I'm focused on -- and the direction."
-    function detectMoves(newTake) {
-        var last = _takeBank.length ? _takeBank[_takeBank.length - 1] : null;
-        if (!last) return [];
-        var prev = {};
-        (last.tokens || []).forEach(function (t) { if (t.kind === 'track' && t.tag) prev[t.tag] = _pctOf(t.body); });
-        var moves = [];
-        (newTake.tokens || []).forEach(function (t) {
-            if (t.kind !== 'track' || !t.tag || !(t.tag in prev)) return;
-            var from = prev[t.tag], to = _pctOf(t.body);
-            if (from == null || to == null || from === to) return;
-            moves.push({ tag: t.tag, name: String(t.body).replace(/\s*--.*$/, '').trim(), from: from, to: to, dir: to > from ? 'up' : 'down' });
-        });
-        return moves;
-    }
-    function moveToken(mv) {
-        var arrow = mv.dir === 'up' ? '↑' : '↓';
-        return { v: 1, kind: 'move', tag: mv.tag,
-                 body: 'moved: ' + mv.name + ' ' + mv.from + '→' + mv.to + ' ' + arrow,
-                 value: _capHex(255, 255, mv.dir === 'up' ? 255 : 40),   // a deliberate user move -> HOT focus signal
-                 axes: { heat: 255, recency: 255, salience: 255 }, author: 'user',
-                 edges: [{ rel: 'ref', to: mv.tag }], lock: false, hold: false, ttl: CAP_TTL,
-                 id: 'mv_' + _hashStr(mv.tag + mv.from + mv.to + Date.now()).toString(16), at: null };
-    }
-
-    var _lastChanges = [];
-    function _takeNoteIds(take) { var s = {}; (take.tokens || []).forEach(function (t) { (t.edges || []).forEach(function (e) { if (e.rel === 'derived-from') s[e.to] = 1; }); }); return s; }
-    // Everything that changed since the LAST take: slider moves (detectMoves) + notes added / removed. Ranked
-    // by significance so "what changed?" answers the top few. Stored (_lastChanges) + emitted as hot tokens.
-    function detectChanges(newTake) {
-        if (!_takeBank.length) return [];
-        var changes = [];
-        detectMoves(newTake).forEach(function (mv) {
-            changes.push({ text: (mv.dir === 'up' ? '↑ ' : '↓ ') + mv.name + ' ' + mv.from + '→' + mv.to, heat: 255 });
-        });
-        var last = _takeBank[_takeBank.length - 1], pn = _takeNoteIds(last), nn = _takeNoteIds(newTake), byId = {};
-        allNotes().forEach(function (n) { byId[n.id] = n; });
-        Object.keys(nn).forEach(function (id) { if (!pn[id]) { var n = byId[id]; changes.push({ text: '+ note: ' + String((n && n.body) || '').slice(0, 44), heat: 210 }); } });
-        Object.keys(pn).forEach(function (id) { if (!nn[id]) changes.push({ text: '− note removed', heat: 190 }); });
-        return changes.sort(function (a, b) { return b.heat - a.heat; });
-    }
-    function changeToken(ch) {
-        return { v: 1, kind: 'change', body: ch.text, value: _capHex(255, 255, 120),
-                 axes: { heat: ch.heat || 200, recency: 255, salience: 255 }, author: 'user',
-                 edges: [], lock: false, hold: false, ttl: CAP_TTL, id: 'ch_' + _hashStr(ch.text + Date.now()).toString(16), at: null };
-    }
-
-    // Push: mint a chained token bundle, read the full DELTA, BANK it, then (dual-mode) snapshot the surface
-    // -- PAIRED to YOUR node's vpool (POST /take), UNPAIRED to the local store. UI verb is "Push".
+    // Pipeline mints FAITHFUL tokens (the raw board -- track tokens reflect the sliders). It does NOT compute
+    // deltas; the RUNTIME derives "what changed" by diffing consecutive takes (/diff). Only the runtime.
+    // Push: mint the token bundle, BANK it, then (dual-mode) snapshot the surface -- PAIRED to YOUR node's
+    // vpool (POST /take), UNPAIRED to the local store. UI verb is "Push".
     function pushTake() {
-        var take = mintTakeJS();                       // mint the bundle -- track tokens reflect the live sliders
-        var changes = detectChanges(take);             // everything that changed vs the LAST take (moves + notes)
-        _lastChanges = changes;                        // -> cueChanged() and the Horizon "Changed" line
-        changes.forEach(function (ch) { take.tokens.push(changeToken(ch)); });   // changes ride INTO the take (hot)
-        if (changes.length) take.token_count = take.tokens.length;
-        bankTake(take);                                // and bank it -> the pool accumulates
+        var take = mintTakeJS();                       // the raw board -- track tokens reflect the live sliders
+        bankTake(take);                                // bank it -> the pool accumulates
         renderVpool();
-        if (changes.length) log().beat('changed · ' + changes.slice(0, 3).map(function (c) { return c.text; }).join(' · '));
         if (cueToken()) {
             return fetch(NODE_URL + '/take', {
                 method: 'POST',
