@@ -61,6 +61,23 @@
     // Pair from the console:  cuePair('BPG7', 'http://localhost:8200')   (code from the node TUI)
     var NODE_URL = (localStorage.getItem('cue-node') || 'http://localhost:8200').replace(/\/+$/, '');
     function cueToken() { return localStorage.getItem('cue-token') || ''; }
+
+    // PING THE RUNTIME LIKE A MODEL. Pairing IS the model access -- no in-browser model, no "load neural"
+    // click. Paired -> POST our node's OpenAI-compatible endpoint (which fans out to the cascade: Claude-rung
+    // / local model / hub). Unpaired -> '' (no runtime = no brain); the deterministic floor stands.
+    window.CUE_MODELPASS = function (prompt, temp) {
+        if (!cueToken()) return Promise.resolve('');
+        return fetch(NODE_URL + '/v1/chat/completions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cueToken() },
+            body: JSON.stringify({ messages: [{ role: 'user', content: String(prompt || '') }], temperature: (typeof temp === 'number' ? temp : 0.6), max_tokens: 160 })
+        }).then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) {
+              var c = d && d.choices && d.choices[0];
+              return (c && ((c.message && c.message.content) || c.text)) || (d && (d.reply || d.content)) || '';
+          })
+          .catch(function () { return ''; });
+    };
     function cuePair(code, nodeUrl) {
         if (nodeUrl) { NODE_URL = nodeUrl.replace(/\/+$/, ''); localStorage.setItem('cue-node', NODE_URL); }
         return fetch(NODE_URL + '/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: String(code || '').trim(), name: 'pipeline' }) })
@@ -99,9 +116,9 @@
     };
     window.cueDiag = function () {
         var d = {
-            model_loaded: !!window.CUE_MODELPASS,          // did "load neural" finish? (needs WebGPU)
-            live: _live(),                                 // paired OR cueDevSample(true)?
-            paired: !!cueToken(),
+            model: 'runtime ping (/v1/chat/completions)',   // the model IS the paired runtime -- no in-browser model
+            paired: !!cueToken(),                           // paired -> can reach the runtime/model
+            live: _live(),                                  // paired OR cueDevSample(true)
             dev_sample: _devSample,
             temp: window.CUE_TEMP,
             notes: (typeof allNotes === 'function') ? allNotes().length : '?',
@@ -109,9 +126,9 @@
             draining: _draining
         };
         console.log('[cue diag]', d);
-        if (!d.model_loaded) console.log('  -> model NOT loaded. Click "load neural" on the top band (needs WebGPU; read its status text).');
-        else if (!d.live) console.log('  -> NOT live. Run  cueDevSample(true)  (or pair), then it fills each heartbeat.');
-        else console.log('  -> both gates open. If fields are still "…", the model returned empty -- watch the band status while it runs.');
+        if (!d.paired) console.log('  -> NOT paired. The model is the RUNTIME -- pair to the node for inference. (dev_sample runs the deterministic machinery only.)');
+        else if (!d.live) console.log('  -> paired but not live (loop/card). It fills once the loop is closed.');
+        else console.log('  -> live. If fields stay "…", the runtime returned empty -- check the node (/v1/chat/completions + the cascade).');
         return d;
     };
 
