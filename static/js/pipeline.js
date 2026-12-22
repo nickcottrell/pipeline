@@ -2491,30 +2491,42 @@
         opts.forEach(function (c) { var o = document.createElement('option'); o.value = c; o.textContent = c + (c === 'all' ? '' : ' (' + cats[c] + ')'); sel.appendChild(o); });
         sel.value = _vpoolFilter;
     }
-    // A compact, small, MONOSPACE datastream -- reads like code; a strip (max-height + bottom fade), not a block.
+    var VPOOL_ROWS = 20;   // 2 columns x 10 rows -> a basic datastream grid
+    function _vpOp(heat) { var h = Math.max(0, Math.min(100, heat || 0)); return (0.4 + h / 100 * 0.5).toFixed(2); }
+    // A BASIC datastream: a 2-column grid of truncated monospace rows. Fixed slots -> words churn IN PLACE
+    // (a freed slot fades out, swaps, fades back in) instead of reflowing the whole cloud.
     function _renderCloud(list, tags) {
-        list.style.cssText = 'display:flex;flex-wrap:wrap;gap:0.15rem 0.5rem;align-items:baseline;list-style:none;'
-            + 'padding:0;margin:0.3rem 0 0;max-height:7.5rem;overflow:hidden;'
-            + 'font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;'
-            + '-webkit-mask-image:linear-gradient(to bottom,#000 86%,transparent);mask-image:linear-gradient(to bottom,#000 86%,transparent);';
-        var want = {}; tags.forEach(function (t) { want[t.text.toLowerCase()] = t; });
-        var kids = Array.prototype.slice.call(list.children), have = {}, i;
-        for (i = 0; i < kids.length; i++) {
-            var w0 = kids[i].getAttribute('data-word');
-            if (want[w0]) have[w0] = kids[i];
-            else (function (el) { el.style.opacity = '0'; setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 800); })(kids[i]);
+        list.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:0.08rem 1.4rem;list-style:none;'
+            + 'padding:0;margin:0.3rem 0 0;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;'
+            + 'font-size:0.68rem;line-height:1.5;';
+        while (list.children.length < VPOOL_ROWS) {
+            var li = document.createElement('li');
+            li.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;opacity:0;'
+                + 'color:var(--text-tertiary,#9aa);transition:opacity 0.5s ease;';
+            list.appendChild(li);
         }
-        tags.forEach(function (t) {
-            var w = t.text.toLowerCase(), h = Math.max(0, Math.min(100, t.heat));
-            var size = (0.6 + h / 100 * 0.22).toFixed(2), op = (0.38 + h / 100 * 0.5).toFixed(2);
-            var el = have[w];
-            if (!el) {
-                el = document.createElement('li'); el.className = 'pipeline-vpool__tag'; el.setAttribute('data-word', w); el.textContent = t.text;
-                el.style.cssText = 'display:inline-block;line-height:1.4;opacity:0;font-size:' + size + 'rem;transition:opacity 0.8s ease, font-size 0.8s ease;';
-                list.appendChild(el);
-                requestAnimationFrame(function () { el.style.opacity = op; });
-            } else { el.style.opacity = op; el.style.fontSize = size + 'rem'; }
-        });
+        while (list.children.length > VPOOL_ROWS) list.removeChild(list.lastChild);
+
+        var show = tags.slice(0, VPOOL_ROWS), want = {};
+        show.forEach(function (t) { want[t.text.toLowerCase()] = t; });
+        var slots = Array.prototype.slice.call(list.children), used = {}, i;
+        for (i = 0; i < slots.length; i++) {                      // keep persistent words in their slot
+            var w = slots[i].getAttribute('data-word');
+            if (w && want[w] && !used[w]) { used[w] = 1; slots[i].style.opacity = _vpOp(want[w].heat); slots[i]._free = false; }
+            else slots[i]._free = true;
+        }
+        var fresh = show.filter(function (t) { return !used[t.text.toLowerCase()]; }), fi = 0;
+        for (i = 0; i < slots.length; i++) {                      // a freed slot fades out, swaps, fades back
+            if (!slots[i]._free) continue;
+            var t = fresh[fi++];
+            (function (s, nt) {
+                s.style.opacity = '0';
+                setTimeout(function () {
+                    if (nt) { s.textContent = nt.text; s.setAttribute('data-word', nt.text.toLowerCase()); s.style.opacity = _vpOp(nt.heat); }
+                    else { s.textContent = ''; s.removeAttribute('data-word'); }
+                }, 320);
+            })(slots[i], t);
+        }
     }
     function rotateVpool() {
         var sec = document.querySelector('[data-vpool]'); if (!sec) return;
@@ -2525,7 +2537,7 @@
         var pool = _vpoolFilter === 'all' ? _poolWords : _poolWords.filter(function (w) { return w.cat === _vpoolFilter; });
         if (status) status.textContent = 'live · ' + pool.length + ' · ' + _takeBank.length + ' takes';
         if (empty) empty.hidden = pool.length > 0;
-        _renderCloud(list, _sampleByHeat(pool, 40));                       // a fresh heat-weighted sample -> the rotation
+        _renderCloud(list, _sampleByHeat(pool, 24));                       // a fresh heat-weighted sample -> the rotation
     }
     function renderVpool() { computePoolWords(); rotateVpool(); }          // pool changed -> recompute source + rotate
     window.cueRenderVpool = renderVpool;
