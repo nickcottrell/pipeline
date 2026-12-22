@@ -9,7 +9,7 @@
          revalidated). Keep in step with index.html; bump on every deploy.
          Read it in the console with  MAESTRO_JS.version -->
     <script>
-      window.MAESTRO_JS = { version: "v0.6.34", built: "2026-12-21", view: "pipeline" };
+      window.MAESTRO_JS = { version: "v0.6.35", built: "2026-12-21", view: "pipeline" };
       console.log(
         "%c maestro-js " + window.MAESTRO_JS.version +
         " %c pipeline · " + window.MAESTRO_JS.built + " ",
@@ -193,6 +193,20 @@
             accent-color: #b85d00;
             cursor: pointer;
         }
+        .pipeline-heartbeat__neural {
+            pointer-events: auto;
+            font: inherit;
+            font-size: 0.56rem;
+            border: 1px solid rgba(184, 93, 0, 0.5);
+            border-radius: 3px;
+            background: transparent;
+            color: #b85d00;
+            cursor: pointer;
+            padding: 0 0.4rem;
+        }
+        .pipeline-heartbeat__neural:hover { background: rgba(184, 93, 0, 0.12); }
+        .pipeline-heartbeat__neural:disabled { opacity: 0.6; cursor: default; }
+        .pipeline-heartbeat__status { font-size: 0.54rem; opacity: 0.75; }
         .pipeline-cap.is-fresh { animation: pipelineCapFresh 700ms ease-out; }
         [data-horizon-text].is-fresh { animation: pipelineCapFresh 700ms ease-out; }
         @keyframes pipelineCapFresh {
@@ -676,7 +690,9 @@
     <script src="./static/js/takes.js?v=v0.6.9" defer></script>
     <!-- Re-anchors the synthetic week to today; defer keeps it before pipeline.js. -->
     <script src="./static/js/substrate-date.js?v=v0.6.9" defer></script>
-    <script src="./static/js/pipeline.js?v=v0.6.25" defer></script>
+    <script src="./static/js/pipeline.js?v=v0.6.35" defer></script>
+    <!-- In-browser model-pass (WebLLM, WebGPU). Opt-in + lazy; provides window.CUE_MODELPASS. -->
+    <script src="./static/js/pipeline-modelpass.js?v=v0.6.35" defer></script>
     <!-- Hover/press/slider sound FX for the whole surface (dumb WebAudio, no deps). -->
     <script src="./static/js/pipeline-sound.js?v=v0.6.23" defer></script>
     <!-- This surface's app identity: the node records it on the cap, the terminal lights the matching connector. -->

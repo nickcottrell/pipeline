@@ -758,15 +758,17 @@
             return _capTok('ask: ' + q, { heat: 110 + Math.round(temp * 40), recency: 255, salience: 160 + Math.round(temp * 30) }, edges, 'model');
         });
     }
+    var _neuralBusy = false;
     function runModelPass(tracks) {
-        if (!window.CUE_MODELPASS) return;                               // no model wired -> the floor/generator stands
+        if (!window.CUE_MODELPASS || _neuralBusy) return;                // no model, or a batch still in flight
         var temp = typeof window.CUE_TEMP === 'number' ? window.CUE_TEMP : 0;
-        allNotes().forEach(function (n) {
-            if (!String(n.body || '').trim()) return;
+        var notes = allNotes().filter(function (n) { return String(n.body || '').trim(); });
+        if (!notes.length) return;
+        _neuralBusy = true;                                             // one batch at a time -> no pile-up across beats
+        Promise.all(notes.map(function (n) {
             var lockedKeys = {};
             (n.capillaries || []).forEach(function (c) { if (c.lock) lockedKeys[facetKey(c)] = 1; });
-            var prompt = buildModelPrompt(n, tracks);
-            Promise.resolve(window.CUE_MODELPASS(prompt, temp)).then(function (text) {
+            return Promise.resolve(window.CUE_MODELPASS(buildModelPrompt(n, tracks), temp)).then(function (text) {
                 var raw = String(text || '').split('\n').map(_cleanQuestion).filter(Boolean);
                 var valid = sourceFidelityFilter(raw, n, tracks).slice(0, 1 + Math.round(temp * 2));
                 if (!valid.length) return;
@@ -780,8 +782,10 @@
                 var sig = capSig(merged);
                 if (sig === n._capSig) return;
                 n.capillaries = merged; n._capSig = sig;
-                refreshCapStacks(); flashUnlocked(); flashBand(); paintBand('neural+');
             }).catch(function () {});
+        })).then(function () {
+            _neuralBusy = false;
+            refreshCapStacks(); flashUnlocked(); flashBand(); paintBand('neural+');
         });
     }
 
