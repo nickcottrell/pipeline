@@ -70,8 +70,22 @@
                 console.warn('[cue] pair failed', d); return false;
             });
     }
-    function cueUnpair() { localStorage.removeItem('cue-token'); _takeBank = []; try { renderVpool(); } catch (e) {} console.log('[cue] unpaired -> demo fixture (pool not banked)'); }
+    function cueUnpair() { localStorage.removeItem('cue-token'); _takeBank = []; try { renderVpool(); updatePushVisibility(); } catch (e) {} console.log('[cue] unpaired -> demo fixture (pool not banked)'); }
     window.cuePair = cuePair; window.cueUnpair = cueUnpair;
+
+    // LIVE vs public. The real work -- inference + banking -- runs ONLY while LIVE: paired to a card. Unpaired
+    // is bogus SAMPLE data for showing the machinery in public; it stays inert (no inference, no banking). A
+    // developer can treat the sample as a stand-in DB to watch the machinery WORK, without a real card:
+    //   cueDevSample(true)   (persists; cueDevSample(false) to turn it off).
+    var _devSample = false;
+    try { _devSample = localStorage.getItem('pipeline-dev-sample') === '1'; } catch (e) {}
+    function _live() { return !!cueToken() || _devSample; }
+    window.cueDevSample = function (on) {
+        _devSample = (on !== false);
+        try { localStorage.setItem('pipeline-dev-sample', _devSample ? '1' : '0'); } catch (e) {}
+        try { _loadBank(); renderVpool(); updatePushVisibility(); } catch (e) {}
+        console.log('[cue] dev sample mode ' + (_devSample ? 'ON -- machinery runs on the sample DB' : 'OFF'));
+    };
 
     // ---- WAVE TAKEOVER (the kit) --------------------------------------------
     // After pairing, this surface waits for the owner to wave back from the terminal. We poll /health;
@@ -553,7 +567,18 @@
         };
     }
 
-    // Mirror of mint.py derive_capillaries: anchors + orienting questions. Deterministic, at-independent.
+    // THE QUESTION SCHEMA -- the SAME questions, always, of every note. A soft schema: it is DATA, so it can
+    // evolve slowly, and that evolution (which questions we ask) is the learning layer (its own slow cadence;
+    // TBD). Questions hold still; the INFERENCE layer (the neural pass) is what refreshes against the text.
+    var QUESTION_SCHEMA = [
+        'what is this really about?',
+        'what does it imply?',
+        'what does it connect to?',
+        "what's the next move?",
+        'what state does it signal?'
+    ];
+
+    // anchors (extraction) + the stable question schema. Deterministic, at-independent. No per-beat churn.
     function deriveFloor(seedBody, seedId, tracks) {
         var body = String(seedBody || '').trim();
         if (!body) return [];
@@ -571,16 +596,10 @@
             caps.push(_capTok('entity: ' + e, { heat: 60, recency: 255, salience: 90 }, base.slice()));
         });
         if (date) caps.push(_capTok('date: ' + date, { heat: 150, recency: 255, salience: 150 }, base.slice()));
-        // orienting questions -- the sticky chain-hooks
-        caps.push(_capTok('ask: what should this note do?', { heat: 90, recency: 255, salience: 170 }, base.slice()));
-        links.forEach(function (nt) {
-            caps.push(_capTok('ask: how does this move ' + nt[0] + '?', { heat: 130, recency: 255, salience: 185 },
-                              base.concat([{ rel: 'ref', to: nt[1] }])));
+        // the stable question schema -- the SAME questions on every note (no churn). The inference layer answers them.
+        QUESTION_SCHEMA.forEach(function (q) {
+            caps.push(_capTok('ask: ' + q, { heat: 80, recency: 255, salience: 170 }, base.slice(), 'schema'));
         });
-        ents.forEach(function (e) {
-            caps.push(_capTok('ask: what is ' + e + "'s role here?", { heat: 80, recency: 255, salience: 155 }, base.slice()));
-        });
-        if (date) caps.push(_capTok('ask: what has to be true by ' + date + '?', { heat: 150, recency: 255, salience: 185 }, base.slice()));
         return caps;
     }
 
@@ -589,7 +608,7 @@
     function facetKey(cap) {
         var b = String(cap.body || ''), i = b.indexOf(':');
         var pre = (i >= 0 ? b.slice(0, i) : b).trim().toLowerCase();
-        if (pre === 'link' || pre === 'entity' || pre === 'ask') return pre + ':' + b.slice(i + 1).trim().toLowerCase();
+        if (pre === 'link' || pre === 'entity' || pre === 'ask' || pre === 'infers') return pre + ':' + b.slice(i + 1).trim().toLowerCase();
         return pre;
     }
     function capSig(caps) {
@@ -726,19 +745,19 @@
     // connections are dropped before they ever enter the pool. Validated against qwen2.5 1.5b/3b/7b.
     function buildModelPrompt(note, tracks) {
         var names = Object.keys(tracks || {});
-        return 'You write ORIENTING QUESTIONS about a short work note. A good orienting question helps a '
-            + 'future reader decide the next move, surfaces a hidden assumption, or connects the note to '
-            + 'ongoing work.\n\nRules:\n- Use ONLY what the note says. Do NOT invent names, dates, numbers, '
-            + 'or facts.\n- Each question must be short (<= 12 words).\n- Output exactly 3 questions, one per '
-            + 'line. No numbering, no preamble.\n\nNote: "' + String(note.body || '').trim() + '"\n'
-            + (names.length ? 'Active tracks: ' + names.join(', ') + '.\n' : '') + '\nQuestions:';
+        return 'You read a short work note and write terse INFERENCES about it -- what it is really about, '
+            + 'what it implies, what it connects to, or what state it signals.\n\nRules:\n- Use ONLY what the '
+            + 'note says. Do NOT invent names, dates, numbers, or facts.\n- Each inference is a short '
+            + 'statement (<= 12 words), not a question.\n- Output exactly 3 inferences, one per line. No '
+            + 'numbering, no preamble.\n\nNote: "' + String(note.body || '').trim() + '"\n'
+            + (names.length ? 'Active tracks: ' + names.join(', ') + '.\n' : '') + '\nInferences:';
     }
     function _cleanQuestion(line) { return String(line || '').replace(/^[\s\-*\d.)]+/, '').replace(/\s+/g, ' ').trim(); }
     // The content/metadata fence: drop a question that names a track the NOTE does not name (an invented chain).
     function sourceFidelityFilter(questions, note, tracks) {
         var body = String(note.body || '').toLowerCase(), names = Object.keys(tracks || {});
         return questions.filter(function (q) {
-            if (!q || q.length < 6 || q.indexOf('?') < 0) return false;
+            if (!q || q.length < 6) return false;
             var low = q.toLowerCase();
             for (var i = 0; i < names.length; i++) {
                 var n = names[i].toLowerCase();
@@ -755,12 +774,12 @@
                 var ln = name.toLowerCase();
                 if (body.indexOf(ln) >= 0 && low.indexOf(ln) >= 0) { edges = base.concat([{ rel: 'ref', to: tracks[name] }]); break; }
             }
-            return _capTok('ask: ' + q, { heat: 110 + Math.round(temp * 40), recency: 255, salience: 160 + Math.round(temp * 30) }, edges, 'model');
+            return _capTok('infers: ' + q, { heat: 110 + Math.round(temp * 40), recency: 255, salience: 160 + Math.round(temp * 30) }, edges, 'model');
         });
     }
     var _neuralBusy = false;
     function runModelPass(tracks) {
-        if (!window.CUE_MODELPASS || _neuralBusy) return;                // no model, or a batch still in flight
+        if (!window.CUE_MODELPASS || _neuralBusy || !_live()) return;    // live only (paired/dev) -- never on bogus public data
         var temp = typeof window.CUE_TEMP === 'number' ? window.CUE_TEMP : 0;
         var notes = allNotes().filter(function (n) { return String(n.body || '').trim(); });
         if (!notes.length) return;
@@ -774,8 +793,8 @@
                 if (!valid.length) return;
                 var caps = questionsToCaps(valid, n, tracks, temp);
                 var byKey = {};
-                (n.capillaries || []).forEach(function (c) {            // keep locked + floor; drop old unlocked neural
-                    if (c.lock || !(c.author === 'model' && String(c.body || '').indexOf('ask: ') === 0)) byKey[facetKey(c)] = c;
+                (n.capillaries || []).forEach(function (c) {            // keep locked + non-neural; drop old unlocked neural
+                    if (c.lock || c.author !== 'model') byKey[facetKey(c)] = c;
                 });
                 caps.forEach(function (c) { if (!lockedKeys[facetKey(c)]) byKey[facetKey(c)] = c; });
                 var merged = Object.keys(byKey).map(function (k) { return byKey[k]; });
@@ -794,18 +813,9 @@
         _beat++;
         _nextAt = Date.now() + HEARTBEAT_MS;
         var tracks = trackNameMap();
-        var temp = typeof window.CUE_TEMP === 'number' ? window.CUE_TEMP : 0;
-        allNotes().forEach(function (n) {
-            var next = regenCaps(n, tracks);                 // locked + deterministic floor
-            if (!window.CUE_MODELPASS) {                     // the runtime generator (a neural model supersedes it)
-                var lockedKeys = {};
-                next.forEach(function (c) { if (c.lock) lockedKeys[facetKey(c)] = 1; });
-                generativeCaps(n, tracks, _beat, temp).forEach(function (c) {
-                    if (!lockedKeys[facetKey(c)]) next.push(c);
-                });
-            }
-            n.capillaries = next;                            // the pool is maintained every tick
-            n._capSig = capSig(next);
+        allNotes().forEach(function (n) {                    // anchors + STABLE schema only -- questions hold still
+            n.capillaries = regenCaps(n, tracks);
+            n._capSig = capSig(n.capillaries);
         });
         refreshCapStacks();                                  // re-render every tick so the regen is VISIBLE
         renderHorizon();                                     // recompose the horizon from the live pool
@@ -895,7 +905,7 @@
         paintBand();
         restartHeartbeat();
         setInterval(function () { paintBand(); }, 1000);     // the persistent countdown
-        window.addEventListener('cue:paired', function () { _loadBank(); renderVpool(); });   // swap demo -> real pool
+        window.addEventListener('cue:paired', function () { _loadBank(); renderVpool(); updatePushVisibility(); });   // swap demo -> live pool
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startHeartbeat);
     else startHeartbeat();
@@ -1316,12 +1326,14 @@
         var out = [];
         allNotes().forEach(function (n) {
             (n.capillaries || []).forEach(function (c) {
-                if (String(c.body || '').indexOf('ask: ') !== 0) return;
+                var b = String(c.body || ''), m = b.indexOf('ask: ') === 0 ? 5 : (b.indexOf('infers: ') === 0 ? 8 : -1);
+                if (m < 0) return;
                 var ref = (c.edges || []).filter(function (e) { return e.rel === 'ref'; })[0];
-                out.push({ q: c.body.slice(5).trim(), lock: c.lock ? 1 : 0, sal: (c.axes || {}).salience || 0, ref: ref ? ref.to : null });
+                if (!c.lock && !ref) return;                 // Horizon surfaces only LOCKED or CHAINED items, not generic schema
+                out.push({ q: b.slice(m).trim(), lock: c.lock ? 1 : 0, sal: (c.axes || {}).salience || 0, ref: ref ? ref.to : null });
             });
         });
-        // user-signal (locked) first, then chain-bearing questions, then stickiest
+        // user-signal (locked) first, then chain-bearing, then stickiest
         return out.sort(function (a, b) { return (b.lock - a.lock) || ((b.ref ? 1 : 0) - (a.ref ? 1 : 0)) || (b.sal - a.sal); });
     }
     function composeHorizonFromPool(now) {
@@ -2002,7 +2014,11 @@
     // must never enter our pool, so the key is null (no load, no persist) and the bank stays empty. Keyed to
     // the paired identity so each card's real pool is its own. The old unkeyed key is retired (it held sample
     // pollution). Content (the card DB) and context (the banked pool) stay separate from the demo.
-    function _bankKey() { return cueToken() ? 'pipeline-takes::' + _hashStr(NODE_URL + '|' + cueToken()).toString(16) : null; }
+    function _bankKey() {
+        if (cueToken()) return 'pipeline-takes::' + _hashStr(NODE_URL + '|' + cueToken()).toString(16);
+        if (_devSample) return 'pipeline-takes::dev';    // developer sample DB -- its own bank, not the public demo
+        return null;
+    }
     function _loadBank() {
         try { localStorage.removeItem('pipeline-takes'); } catch (e) {}   // retire the unpaired-polluted key
         var key = _bankKey();
@@ -2031,7 +2047,7 @@
         return { v: 1, kind: 'take', take_id: 'tk_' + _hashStr(ids.join('')).toString(16), session: _session, seq: _takeBank.length, at: new Date().toISOString(), token_count: toks.length, tokens: toks };
     }
     function bankTake(take) {
-        if (!cueToken()) return;                                           // UNPAIRED: sample tokens never enter the pool
+        if (!_live()) return;                                              // LIVE-ONLY: bogus public data never banks
         _takeBank.push(take); if (_takeBank.length > TAKE_CAP) _takeBank = _takeBank.slice(-TAKE_CAP); _saveBank();
     }
     function pooledTokens() {
@@ -2063,9 +2079,16 @@
         return Promise.resolve({ slug: take.take_id, unpaired: true });   // demo gesture; not banked into the pool
     }
 
+    // Push is a LIVE-only action (paired, or dev sample) -- unpaired is bogus sample data, nothing to push.
+    // (It will move under the pairing UI / heartbeat header later; for now, just hide it off-pair.)
+    function updatePushVisibility() {
+        var btn = document.querySelector('[data-role="snapshot-push"]');
+        if (btn) btn.hidden = !_live();
+    }
     function wireSnapshotPush() {
         var btn = document.querySelector('[data-role="snapshot-push"]');
         if (!btn) return;
+        updatePushVisibility();
         var label = btn.textContent;
         btn.addEventListener('click', function () {
             if (btn.disabled) return;
