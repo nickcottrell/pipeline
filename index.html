@@ -9,7 +9,7 @@
          revalidated). Keep in step with index.html; bump on every deploy.
          Read it in the console with  MAESTRO_JS.version -->
     <script>
-      window.MAESTRO_JS = { version: "v0.6.40", built: "2026-12-21", view: "pipeline" };
+      window.MAESTRO_JS = { version: "v0.6.41", built: "2026-12-21", view: "pipeline" };
       console.log(
         "%c maestro-js " + window.MAESTRO_JS.version +
         " %c pipeline · " + window.MAESTRO_JS.built + " ",
@@ -160,6 +160,21 @@
         }
         .pipeline-cap__lock:hover { color: var(--text-primary, #222); border-color: #888; }
         .pipeline-cap.is-locked .pipeline-cap__lock { color: #b85d00; border-color: #b85d00; }
+        /* HELD -- the model's soft third state (◐). Convergence-grounded, self-expiring; user can lock or open it. */
+        .pipeline-cap.is-held::before { content: "\25D0"; color: #4a90d9; }    /* half-filled circle = held */
+        .pipeline-cap.is-held { opacity: 1; }
+        .pipeline-cap.is-held .pipeline-cap__facet { color: #2c6cb0; }
+        .pipeline-cap__open {
+            font: inherit;
+            font-size: 0.58rem;
+            border: 1px solid rgba(74, 144, 217, 0.5);
+            border-radius: 3px;
+            background: transparent;
+            color: #4a90d9;
+            cursor: pointer;
+            padding: 0 0.3rem;
+        }
+        .pipeline-cap__open:hover { background: rgba(74, 144, 217, 0.12); }
         .pipeline-cap__facet:focus { outline: 1px solid rgba(74, 144, 217, 0.6); outline-offset: 1px; }
         /* Persistent heartbeat band across the top -- the pool's pulse + the rate/temperature slider.
            Always visible; flashes on each regen. Unlocked caps pulse in step (.is-fresh); locked stay still. */
@@ -690,7 +705,7 @@
     <script src="./static/js/takes.js?v=v0.6.9" defer></script>
     <!-- Re-anchors the synthetic week to today; defer keeps it before pipeline.js. -->
     <script src="./static/js/substrate-date.js?v=v0.6.9" defer></script>
-    <script src="./static/js/pipeline.js?v=v0.6.40" defer></script>
+    <script src="./static/js/pipeline.js?v=v0.6.41" defer></script>
     <!-- In-browser model-pass (WebLLM, WebGPU). Opt-in + lazy; provides window.CUE_MODELPASS. -->
     <script src="./static/js/pipeline-modelpass.js?v=v0.6.35" defer></script>
     <!-- Hover/press/slider sound FX for the whole surface (dumb WebAudio, no deps). -->

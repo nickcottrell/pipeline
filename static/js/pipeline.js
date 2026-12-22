@@ -471,7 +471,7 @@
     // content) happens engine-side; here we reflect the lock state the user set.
     function renderCapItem(note, cap) {
         var li = document.createElement('li');
-        li.className = 'pipeline-cap' + (cap.lock ? ' is-locked' : '');
+        li.className = 'pipeline-cap' + (cap.lock ? ' is-locked' : (cap.hold ? ' is-held' : ''));
 
         // The facet is inline-editable. Editing an unlocked cap ADOPTS it (auto-lock): author -> user,
         // salted, out of regeneration -- the heartbeat will never wash your edit away. Unlock to throw it
@@ -506,8 +506,8 @@
         var meta = document.createElement('span');
         meta.className = 'pipeline-cap__meta';
         meta.textContent = cap.lock ? 'salted · yours'
-            : 'ttl ' + (cap.ttl == null ? '∞' : cap.ttl) + ' · regenerates'
-              + (cap.author === 'model' ? ' · model' : '');
+            : cap.hold ? 'held · model'
+            : 'ttl ' + (cap.ttl == null ? '∞' : cap.ttl) + ' · regenerates' + (cap.author === 'model' ? ' · model' : '');
         li.appendChild(meta);
 
         var btn = document.createElement('button');
@@ -516,13 +516,28 @@
         btn.textContent = cap.lock ? 'unlock' : 'lock';
         btn.addEventListener('click', function () {
             cap.lock = !cap.lock;
-            if (cap.lock) { cap.ttl = null; cap.author = 'user'; }   // lock = salt + adopt
-            else { cap.ttl = 8; cap.author = 'pipeline'; }           // unlock = back to the regenerating pool
+            if (cap.lock) { cap.ttl = null; cap.author = 'user'; cap.hold = false; }   // lock = salt + adopt (ratifies / supersedes a hold)
+            else { cap.ttl = 8; cap.author = 'pipeline'; }                             // unlock = back to the regenerating pool
             note._capSig = capSig(note.capillaries || []);
             var fresh = renderCapItem(note, cap);
             if (li.parentNode) li.parentNode.replaceChild(fresh, li);
         });
         li.appendChild(btn);
+
+        if (cap.hold && !cap.lock) {   // the MODEL is holding this -- the user can release it back to the churn
+            var open = document.createElement('button');
+            open.type = 'button';
+            open.className = 'pipeline-cap__open';
+            open.textContent = 'open';
+            open.title = 'release the model hold -> let it regenerate';
+            open.addEventListener('click', function () {
+                cap.hold = false; cap._stab = 0; cap._held = 0;
+                note._capSig = capSig(note.capillaries || []);
+                var fresh = renderCapItem(note, cap);
+                if (li.parentNode) li.parentNode.replaceChild(fresh, li);
+            });
+            li.appendChild(open);
+        }
         return li;
     }
 
@@ -533,6 +548,8 @@
     // ones, and only touch the DOM when content actually changed (content-addressing -> stable = no churn).
     var HEARTBEAT_MS = 30000;
     var CAP_TTL = 8;
+    var HOLD_AT = 2;      // the model's value unchanged for this many beats -> it HOLDS (convergence = the call)
+    var HOLD_TTL = 5;     // a held field re-opens after this many beats to re-verify (self-expiring -- no stale holds)
     var _beat = 0;
     var _nextAt = 0;
     var CAP_STOP = { The: 1, This: 1, That: 1, And: 1, But: 1, For: 1, You: 1, Our: 1, She: 1, Her: 1,
@@ -577,19 +594,19 @@
             v: 1, kind: 'capillary', body: body, author: author || 'pipeline',
             value: _capHex(ax.heat, ax.recency, ax.salience),
             axes: { heat: _capClip(ax.heat), recency: _capClip(ax.recency), salience: _capClip(ax.salience) },
-            edges: edges || [], lock: false, ttl: CAP_TTL
+            edges: edges || [], lock: false, hold: false, ttl: CAP_TTL
         };
     }
 
-    // THE QUESTION SCHEMA -- the SAME questions, always, of every note. A soft schema: it is DATA, so it can
-    // evolve slowly, and that evolution (which questions we ask) is the learning layer (its own slow cadence;
-    // TBD). Questions hold still; the INFERENCE layer (the neural pass) is what refreshes against the text.
-    var QUESTION_SCHEMA = [
-        'what is this really about?',
-        'what does it imply?',
-        'what does it connect to?',
-        "what's the next move?",
-        'what state does it signal?'
+    // THE RECALL SCHEMA -- the fields the model fills to INDEX a note for later RECALL from the pool. Anchors
+    // (slug/entity/link/date) already catch the literal terms; these add the SEMANTIC BRIDGE so the token is
+    // findable by words that aren't in the note: gist = essence; tags = implied categories/synonyms (EXPANSION
+    // -- widen the net, don't summarize away); matters = significance for ranking. The {k, desc} pair is also
+    // the prompt's source, so the schema is ONE evolvable data structure (evolving it is the learning layer; TBD).
+    var FIELD_SCHEMA = [
+        { k: 'gist', desc: 'the essence in a few words' },
+        { k: 'tags', desc: '3 to 5 search terms, including implied categories/synonyms NOT written in the note' },
+        { k: 'matters', desc: 'why it is worth keeping, in a few words' }
     ];
 
     // anchors (extraction) + the stable question schema. Deterministic, at-independent. No per-beat churn.
@@ -610,9 +627,9 @@
             caps.push(_capTok('entity: ' + e, { heat: 60, recency: 255, salience: 90 }, base.slice()));
         });
         if (date) caps.push(_capTok('date: ' + date, { heat: 150, recency: 255, salience: 150 }, base.slice()));
-        // the FORM -- the SAME question-fields on every note (no churn). Unfilled here ("…"); the model fills the value.
-        QUESTION_SCHEMA.forEach(function (q) {
-            caps.push(_capTok(q + ' — …', { heat: 80, recency: 255, salience: 170 }, base.slice(), 'schema'));
+        // the RECALL FORM -- the same fields on every note (no churn). Unfilled here ("…"); the model fills them.
+        FIELD_SCHEMA.forEach(function (f) {
+            caps.push(_capTok(f.k + ' — …', { heat: 80, recency: 255, salience: 170 }, base.slice(), 'schema'));
         });
         return caps;
     }
@@ -630,7 +647,7 @@
     }
     function capSig(caps) {
         return (caps || []).map(function (c) {
-            return (c.lock ? 'L' : 'u') + '|' + c.body + '|' +
+            return (c.lock ? 'L' : (c.hold ? 'H' : 'u')) + '|' + c.body + '|' +
                    (c.edges || []).map(function (e) { return e.rel + e.to; }).join(',');
         }).join(';;');
     }
@@ -764,18 +781,18 @@
     // fence: per answer, if it names a track the note doesn't name, it's blanked (never invents content).
     // Contract: window.CUE_MODELPASS(prompt, temp) -> Promise<string>, one answer per line, in field order.
     function buildFormPrompt(note) {
-        var qs = QUESTION_SCHEMA.map(function (q, i) { return (i + 1) + '. ' + q; }).join('\n');
-        return 'A short work note, and a FORM to fill about it. Answer each question in a few words (<= 10), '
-            + 'using ONLY the note. If the note does not say, answer "unclear".\n\nNote: "'
-            + String(note.body || '').trim() + '"\n\nForm:\n' + qs
-            + '\n\nAnswers (one per line, in the SAME order, no numbering):';
+        var fs = FIELD_SCHEMA.map(function (f, i) { return (i + 1) + '. ' + f.k + ' -- ' + f.desc; }).join('\n');
+        return 'Index this short work note so it can be FOUND AGAIN by search later. Use the note; for "tags" '
+            + 'you may add obvious related terms the note does not state (so searches with different words '
+            + 'still find it).\n\nNote: "' + String(note.body || '').trim() + '"\n\nFields:\n' + fs
+            + '\n\nValues (one per line, in the SAME order, no numbering):';
     }
     function _cleanAnswer(line) { return String(line || '').replace(/^[\s\-*\d.)]+/, '').replace(/\s+/g, ' ').trim().slice(0, 80); }
-    function _fenceAnswer(a, note, tracks) {   // source-fidelity: blank an answer that names a track the note doesn't
-        if (!a) return '';
-        var low = a.toLowerCase(), body = String(note.body || '').toLowerCase();
-        for (var name in tracks) { var n = name.toLowerCase(); if (low.indexOf(n) >= 0 && body.indexOf(n) < 0) return ''; }
-        return a;
+    // The model often echoes the field label ("gist: X" / "tags -- Y"); strip it so the stored value is clean.
+    function _stripFieldPrefix(a, field) {
+        a = String(a || '').trim();
+        var re = new RegExp('^' + field.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&') + '\\s*[:\\-—]+\\s*', 'i');
+        return a.replace(re, '').trim();
     }
     var _neuralBusy = false;
     function runModelPass(tracks) {
@@ -790,11 +807,27 @@
             var bodyLow = String(n.body || '').toLowerCase(), base = [{ rel: 'derived-from', to: n.id }];
             return Promise.resolve(window.CUE_MODELPASS(buildFormPrompt(n), temp)).then(function (text) {
                 var answers = String(text || '').split('\n').map(_cleanAnswer).filter(Boolean);
-                var filled = QUESTION_SCHEMA.map(function (q, i) {       // the model's answer fills each field, in order
-                    var a = _fenceAnswer(answers[i] || '', n, tracks) || '…';
+                var priorByKey = {};
+                (n.capillaries || []).forEach(function (c) { priorByKey[facetKey(c)] = c; });
+                var filled = FIELD_SCHEMA.map(function (f, i) {          // the model's value fills each field, in order
+                    var prior = priorByKey['fill:' + f.k.toLowerCase()];
+                    // HELD (the model's soft commitment): carry the value, the model SKIPS it -- until it has been
+                    // held HOLD_TTL beats, then re-open to re-verify. (A locked field was already kept, above.)
+                    if (prior && prior.hold) {
+                        var age = (prior._held || 0) + 1;
+                        if (age < HOLD_TTL) { prior._held = age; return prior; }
+                    }
+                    var a = _stripFieldPrefix(answers[i] || '', f.k) || '…';
+                    var body = f.k + ' — ' + a;
+                    // convergence IS the hold call: a value unchanged from last beat is the model holding itself steady
+                    var stab = (prior && prior.body === body && a !== '…') ? ((prior._stab || 0) + 1) : 0;
+                    // EXPANSION is allowed in the text (tags add terms not in the note); only a CHAIN is fenced --
+                    // an edge forms only if the note AND the value name the same track, so no fabricated connections.
                     var edges = base, low = a.toLowerCase();
                     for (var name in tracks) { var ln = name.toLowerCase(); if (bodyLow.indexOf(ln) >= 0 && low.indexOf(ln) >= 0) { edges = base.concat([{ rel: 'ref', to: tracks[name] }]); break; } }
-                    return _capTok(q + ' — ' + a, { heat: 120 + Math.round(temp * 40), recency: 255, salience: 170 }, edges, 'model');
+                    var cap = _capTok(body, { heat: 120 + Math.round(temp * 40), recency: 255, salience: 170 }, edges, 'model');
+                    cap._stab = stab; cap.hold = stab >= HOLD_AT; cap._held = 0;
+                    return cap;
                 });
                 var byKey = {};
                 (n.capillaries || []).forEach(function (c) {            // keep locked + non-model (anchors + unfilled fields)
