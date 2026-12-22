@@ -2494,10 +2494,10 @@
     }
     // A compact, small, MONOSPACE datastream -- reads like code; a strip (max-height + bottom fade), not a block.
     function _renderCloud(list, tags) {
-        list.style.cssText = 'display:flex;flex-wrap:wrap;gap:0.1rem 0.45rem;align-items:baseline;list-style:none;'
-            + 'padding:0;margin:0.2rem 0 0;max-height:3.4rem;overflow:hidden;'
+        list.style.cssText = 'display:flex;flex-wrap:wrap;gap:0.15rem 0.5rem;align-items:baseline;list-style:none;'
+            + 'padding:0;margin:0.3rem 0 0;max-height:7.5rem;overflow:hidden;'
             + 'font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;'
-            + '-webkit-mask-image:linear-gradient(to bottom,#000 68%,transparent);mask-image:linear-gradient(to bottom,#000 68%,transparent);';
+            + '-webkit-mask-image:linear-gradient(to bottom,#000 86%,transparent);mask-image:linear-gradient(to bottom,#000 86%,transparent);';
         var want = {}; tags.forEach(function (t) { want[t.text.toLowerCase()] = t; });
         var kids = Array.prototype.slice.call(list.children), have = {}, i;
         for (i = 0; i < kids.length; i++) {
@@ -2507,7 +2507,7 @@
         }
         tags.forEach(function (t) {
             var w = t.text.toLowerCase(), h = Math.max(0, Math.min(100, t.heat));
-            var size = (0.56 + h / 100 * 0.2).toFixed(2), op = (0.32 + h / 100 * 0.5).toFixed(2);
+            var size = (0.6 + h / 100 * 0.22).toFixed(2), op = (0.38 + h / 100 * 0.5).toFixed(2);
             var el = have[w];
             if (!el) {
                 el = document.createElement('li'); el.className = 'pipeline-vpool__tag'; el.setAttribute('data-word', w); el.textContent = t.text;
@@ -2526,7 +2526,7 @@
         var pool = _vpoolFilter === 'all' ? _poolWords : _poolWords.filter(function (w) { return w.cat === _vpoolFilter; });
         if (status) status.textContent = 'live · ' + pool.length + ' · ' + _takeBank.length + ' takes';
         if (empty) empty.hidden = pool.length > 0;
-        _renderCloud(list, _sampleByHeat(pool, 26));                       // a fresh heat-weighted sample -> the rotation
+        _renderCloud(list, _sampleByHeat(pool, 40));                       // a fresh heat-weighted sample -> the rotation
     }
     function renderVpool() { computePoolWords(); rotateVpool(); }          // pool changed -> recompute source + rotate
     window.cueRenderVpool = renderVpool;
