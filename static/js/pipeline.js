@@ -87,6 +87,25 @@
         console.log('[cue] dev sample mode ' + (_devSample ? 'ON -- machinery runs on the sample DB' : 'OFF'));
     };
 
+    // Why isn't the form filling?  cueDiag() in the console reports which of the two gates is closed.
+    window.cueDiag = function () {
+        var d = {
+            model_loaded: !!window.CUE_MODELPASS,          // did "load neural" finish? (needs WebGPU)
+            live: _live(),                                 // paired OR cueDevSample(true)?
+            paired: !!cueToken(),
+            dev_sample: _devSample,
+            temp: window.CUE_TEMP,
+            notes: (typeof allNotes === 'function') ? allNotes().length : '?',
+            beat: _beat,
+            neural_busy: _neuralBusy
+        };
+        console.log('[cue diag]', d);
+        if (!d.model_loaded) console.log('  -> model NOT loaded. Click "load neural" on the top band (needs WebGPU; read its status text).');
+        else if (!d.live) console.log('  -> NOT live. Run  cueDevSample(true)  (or pair), then it fills each heartbeat.');
+        else console.log('  -> both gates open. If fields are still "…", the model returned empty -- watch the band status while it runs.');
+        return d;
+    };
+
     // ---- WAVE TAKEOVER (the kit) --------------------------------------------
     // After pairing, this surface waits for the owner to wave back from the terminal. We poll /health;
     // while this surface is authed but not yet `waved`, a full-screen takeover holds the stage (hero

@@ -44,8 +44,10 @@
       messages: [{ role: 'user', content: String(prompt || '') }],
       temperature: t, max_tokens: 160, stream: false
     }).then(function (out) {
-      return (out && out.choices && out.choices[0] && out.choices[0].message && out.choices[0].message.content) || '';
-    }).catch(function () { return ''; });
+      var content = (out && out.choices && out.choices[0] && out.choices[0].message && out.choices[0].message.content) || '';
+      if (!window._mpLogged) { window._mpLogged = true; console.log('[modelpass] first generation:', JSON.stringify(content).slice(0, 220)); }
+      return content;
+    }).catch(function (e) { console.warn('[modelpass] generate failed', e); return ''; });
   }
 
   function loadModel() {
