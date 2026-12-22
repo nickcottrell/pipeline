@@ -97,7 +97,7 @@
             temp: window.CUE_TEMP,
             notes: (typeof allNotes === 'function') ? allNotes().length : '?',
             beat: _beat,
-            neural_busy: _neuralBusy
+            draining: _draining
         };
         console.log('[cue diag]', d);
         if (!d.model_loaded) console.log('  -> model NOT loaded. Click "load neural" on the top band (needs WebGPU; read its status text).');
@@ -857,21 +857,32 @@
             return true;
         }).catch(function () { return false; });
     }
-    function runModelPass(tracks) {
-        if (!window.CUE_MODELPASS || _neuralBusy || !_live()) return;    // live only (paired/dev) -- never on bogus public data
+    // THE MODEL DRAIN -- a CONTINUOUS sequential churn through the op's query sequence. Every op is a series
+    // of queries to run at all levels; the single engine works them ONE AT A TIME, back-to-back, and when it
+    // reaches the end it rebuilds the sequence and churns again. The rate is EMERGENT: a short sequence (or a
+    // fast model) churns fast, a long one churns slow -- that's fine, it self-paces. The heartbeat (the one
+    // clock) just ENSURES the drain is running; it does NOT gate each query to a beat.
+    var _draining = false, _queue = [], _qi = 0;
+    function buildQueue() {
+        // the op's query sequence. For now: every fillable note. (All levels -- track / horizon / other op
+        // queries -- plug in here, in heat/priority order, and they ride the same drain.)
+        return allNotes().filter(function (n) { return String(n.body || '').trim(); });
+    }
+    function startDrain() {
+        if (_draining || !window.CUE_MODELPASS || !_live()) return;
+        _draining = true;
+        drainStep();
+    }
+    function drainStep() {
+        if (!window.CUE_MODELPASS || !_live()) { _draining = false; return; }   // a gate closed -> stop draining
+        if (_qi >= _queue.length) { _queue = buildQueue(); _qi = 0; }           // reached the end -> rebuild + churn again
+        if (!_queue.length) { _draining = false; return; }
+        var n = _queue[_qi++], tracks = trackNameMap();
         var temp = typeof window.CUE_TEMP === 'number' ? window.CUE_TEMP : 0;
-        var notes = allNotes().filter(function (n) { return String(n.body || '').trim(); });
-        if (!notes.length) return;
-        _neuralBusy = true;                                             // one cycle at a time -> no pile-up across beats
-        var i = 0;
-        function step() {
-            if (i >= notes.length) { _neuralBusy = false; flashBand(); paintBand('filled'); return; }   // cycle complete
-            fillOne(notes[i++], tracks, temp).then(function (changed) {
-                if (changed) { refreshCapStacks(); flashUnlocked(); }   // render each note AS it fills -> you watch them cycle
-                step();                                                 // next note, sequentially (one engine, one at a time)
-            });
-        }
-        step();
+        fillOne(n, tracks, temp).then(function (changed) {
+            if (changed) { refreshCapStacks(); flashUnlocked(); }   // render each as it fills -> you watch it churn
+            setTimeout(drainStep, 0);                               // back-to-back; the generation time IS the pace
+        });
     }
 
     function heartbeat() {
@@ -889,7 +900,7 @@
         flashUnlocked();                                     // pulse the unlocked fields; locked stay still
         flashBand();
         paintBand('regen');
-        runModelPass(tracks);                                // async upgrade; no-op until a model is wired
+        startDrain();                                        // ensure the continuous model drain is running (self-paced)
         // ONE CLOCK: the live substrate pull rides the heartbeat (one pull per pulse), not a rogue 20s timer.
         // Carries caps across the reload (so fills never flash); the fresh substrate renders on the NEXT beat.
         if (cueToken()) loadSubstrate().catch(function () {});
