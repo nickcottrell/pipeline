@@ -828,6 +828,9 @@
         flashBand();
         paintBand('regen');
         runModelPass(tracks);                                // async upgrade; no-op until a model is wired
+        // ONE CLOCK: the live substrate pull rides the heartbeat (one pull per pulse), not a rogue 20s timer.
+        // Carries caps across the reload (so fills never flash); the fresh substrate renders on the NEXT beat.
+        if (cueToken()) loadSubstrate().catch(function () {});
     }
 
     var HB_MIN = 10000, HB_MAX = 90000;          // interval bounds: hot (fast) .. cool (slow)
@@ -2595,7 +2598,7 @@
         window.addEventListener('cue:paired', resync);
         window.addEventListener('cue:unpaired', resync);
         window.addEventListener('cue:pushed', resync);   // a PUSH is the authorized pull: reload the fresh pool -> re-render the cloud
-        setInterval(function () { if (localStorage.getItem('cue-token')) resync(); }, 20000);
+        // (the periodic live pull now rides the heartbeat -- see heartbeat() -- so there is ONE clock, not two)
         renderVpool();                                        // initial paint (hidden unless already paired)
     });
 })();
