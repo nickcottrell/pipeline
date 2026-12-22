@@ -71,12 +71,13 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cueToken() },
             body: JSON.stringify({ messages: [{ role: 'user', content: String(prompt || '') }], temperature: (typeof temp === 'number' ? temp : 0.6), max_tokens: 160 })
-        }).then(function (r) { return r.ok ? r.json() : null; })
+        }).then(function (r) { if (!r.ok) { console.warn('[cue modelpass] /v1/chat/completions HTTP ' + r.status); return null; } return r.json(); })
           .then(function (d) {
+              if (!window._mpLogged) { window._mpLogged = true; console.log('[cue modelpass] first runtime reply:', d); }
               var c = d && d.choices && d.choices[0];
               return (c && ((c.message && c.message.content) || c.text)) || (d && (d.reply || d.content)) || '';
           })
-          .catch(function () { return ''; });
+          .catch(function (e) { console.warn('[cue modelpass] ping failed:', e && e.message); return ''; });
     };
     function cuePair(code, nodeUrl) {
         if (nodeUrl) { NODE_URL = nodeUrl.replace(/\/+$/, ''); localStorage.setItem('cue-node', NODE_URL); }
