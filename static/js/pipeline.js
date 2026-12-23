@@ -1240,8 +1240,12 @@
         frac.type = 'button';
         frac.className = 'pipeline-routine__frac';
         frac.setAttribute('data-routine-expand', '');
-        frac.setAttribute('aria-label', 'show the week for ' + r.name);
-        frac.innerHTML = (r.done_count || 0) + '/' + (r.committed_count || 0)
+        // done / total-commitments, where commitments = fulfilled (done) + still-committed days.
+        // (states are mutually exclusive, so committed_count excludes done -- sum them for the total.)
+        var doneN = r.done_count || 0;
+        var commitTotal = doneN + (r.committed_count || 0);
+        frac.setAttribute('aria-label', doneN + ' of ' + commitTotal + ' committed days done for ' + r.name + ' -- tap to show the week');
+        frac.innerHTML = doneN + '/' + commitTotal
             + ' <span class="pipeline-routine__frac-caret" aria-hidden="true">&#x2304;</span>';
         row.appendChild(chip); row.appendChild(frac);   // narrow: today-dot (col 2) + fraction/expander (col 3)
         if (_routineExpanded[r.id]) li.classList.add('is-expanded');
