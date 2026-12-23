@@ -1097,7 +1097,7 @@
    drop to a row beneath it. */
 /* ONE breakpoint: full desktop layout above, full mobile below -- no middle state. Container-query on the
    content box (.pipeline-layout__main), so it keys off the actual content width, not the window. */
-@container board (max-width: 44rem) {
+@container board (max-width: 34rem) {
     /* today header: stack (date / ambient / weather) */
     .pipeline-today__header { flex-direction: column; align-items: stretch; }
     .pipeline-today__right { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; }
