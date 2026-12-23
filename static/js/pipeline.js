@@ -1019,7 +1019,7 @@
         var sub = el.querySelector('.pph-status__sub');
         if (!_live()) {                                        // inert until paired -- no live pulse without the runtime
             // unpaired: "heartbeat on pair" wide; collapses to "HB" at the narrowest (no number to show)
-            if (time) time.innerHTML = '<span class="pph-status__full">heartbeat on pair</span><span class="pph-status__short">HB</span>';
+            if (time) time.innerHTML = '<span class="pph-status__full">heartbeat on pair</span><span class="pph-status__short">hb</span>';
             if (sub) sub.textContent = 'pair your node to start the pulse';
             return;
         }

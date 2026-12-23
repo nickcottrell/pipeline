@@ -9,7 +9,7 @@
          revalidated). Keep in step with index.html; bump on every deploy.
          Read it in the console with  MAESTRO_JS.version -->
     <script>
-      window.MAESTRO_JS = { version: "v0.6.81", built: "2026-12-22", view: "pipeline" };
+      window.MAESTRO_JS = { version: "v0.6.82", built: "2026-12-22", view: "pipeline" };
       console.log(
         "%c maestro-js " + window.MAESTRO_JS.version +
         " %c pipeline · " + window.MAESTRO_JS.built + " ",
@@ -248,7 +248,7 @@
         }
         /* LEFT -- first-class: two-tier status + the dial */
         .pph-left { display: flex; align-items: center; gap: var(--space-md, 0.75rem); min-width: 0; pointer-events: auto; }
-        .pph-status { display: flex; flex-direction: column; justify-content: center; line-height: 1.2; min-width: 0; }
+        .pph-status { display: flex; flex-direction: column; justify-content: center; gap: 0.2rem; line-height: 1.2; min-width: 0; }
         .pph-status__main { display: inline-flex; align-items: baseline; gap: 0.4em; white-space: nowrap;
             font-size: var(--font-size-sm, 0.8rem); color: var(--text-primary, #e7e9ee); }
         .pph-status__heart { color: var(--primary, #b85d00); font-style: normal; display: inline-block; transform-origin: center; }
@@ -271,7 +271,7 @@
         /* relocate + re-theme the portable cue-pair pill in place (higher specificity beats cue-pair.js's own rules) */
         /* match the Push .btn box exactly (same padding + font-size) so pill and Push read as one size */
         #pipeline-heartbeat #cuepair-pill {
-            position: static; top: auto; right: auto; z-index: auto;
+            position: static; top: auto; right: auto; z-index: auto; order: 1;   /* Pair first, Push after */
             display: inline-flex; align-items: center; justify-content: center; gap: 0.3em;
             white-space: nowrap; text-align: center;
             font: var(--font-weight-medium, 600) var(--font-size-sm, 0.875rem)/1.2 var(--font-sans, ui-sans-serif, system-ui, sans-serif);
@@ -280,7 +280,7 @@
         }
         #pipeline-heartbeat #cuepair-pill.paired { color: var(--success, #157a52); background: var(--success-tint, rgba(21, 122, 82, 0.12)); border-color: var(--success, #9adcbd); }
         #pipeline-heartbeat #cuepair-pill.unpaired { color: var(--primary, #2f55a8); background: var(--primary-tint, rgba(47, 85, 168, 0.10)); border-color: var(--primary, #aec4ee); }
-        #pipeline-heartbeat .pipeline-today__push { margin: 0; flex: 0 0 auto; align-self: center; }
+        #pipeline-heartbeat .pipeline-today__push { margin: 0; flex: 0 0 auto; align-self: center; order: 2; }
         .pph-status__short { display: none; }   /* the abbreviated status ("HB") -- shown only at --narrow */
         /* header at --narrow (phone, 34rem): tighten, shrink the dial, drop the sub-line, abbreviate status */
         @media (max-width: 34rem) {
@@ -776,7 +776,7 @@
     <script src="./static/js/takes.js?v=v0.6.9" defer></script>
     <!-- Re-anchors the synthetic week to today; defer keeps it before pipeline.js. -->
     <script src="./static/js/substrate-date.js?v=v0.6.9" defer></script>
-    <script src="./static/js/pipeline.js?v=v0.6.81" defer></script>
+    <script src="./static/js/pipeline.js?v=v0.6.82" defer></script>
     <!-- Hover/press/slider sound FX for the whole surface (dumb WebAudio, no deps). -->
     <script src="./static/js/pipeline-sound.js?v=v0.6.23" defer></script>
     <!-- This surface's app identity: the node records it on the cap, the terminal lights the matching connector. -->
