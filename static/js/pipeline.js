@@ -1758,8 +1758,21 @@
     }
 
     function openCueVault() {
-        var base = (window.CUEVAULT_URL || 'https://3dmath.github.io/sandbox/');
-        window.open(base + '#notifications', 'cuevault');   // named target -> focus existing / open one
+        // Paired + running? NUDGE the existing CueVault through the node (POST /signal {kind:"unpack"}):
+        // the node issues a one-shot command CueVault's /health poll picks up and opens the unpack IN
+        // PLACE -- no new window, no reloading the model weights. Only fall back to opening a window when
+        // the nudge can't be sent (unpaired, or the node is unreachable) -- then there's nothing running
+        // to nudge anyway, so a window is the right move (and lets the user pair).
+        var fallback = function () {
+            var url = (window.CUEVAULT_URL || 'https://3dmath.github.io/sandbox/') + '#notifications';
+            window.open(url, 'cuevault');
+        };
+        if (!cueToken()) { fallback(); return; }
+        fetch(NODE_URL + '/signal', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cueToken() },
+            body: JSON.stringify({ kind: 'unpack' })
+        }).then(function (r) { if (!r.ok) fallback(); }).catch(fallback);
     }
 
     function wireNotifications() {
