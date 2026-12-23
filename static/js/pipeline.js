@@ -1160,6 +1160,12 @@
         actions.className = 'pipeline-routine__actions';
         row.appendChild(actions);
 
+        // the single narrow "today" header -- sits in the dot column (col 2), centered over the day-dots.
+        var todayHead = document.createElement('span');
+        todayHead.className = 'pipeline-routine__today-head';
+        todayHead.textContent = 'today';
+        row.appendChild(todayHead);
+
         li.appendChild(row);
         return li;
     }
@@ -1220,9 +1226,11 @@
         chip.setAttribute('data-routine-expand', '');
         chip.setAttribute('aria-label', 'show the week for ' + r.name);
         chip.innerHTML = '<span class="pipeline-routine__dot pipeline-routine__dot--today"'
-            + (chipState ? ' data-state="' + chipState + '"' : '') + '><span class="pipeline-routine__dot-inner"></span></span>'
-            + '<span class="pipeline-routine__chip-label">today · ' + (r.done_count || 0) + '/' + (r.committed_count || 0) + '</span>';
-        row.appendChild(chip);
+            + (chipState ? ' data-state="' + chipState + '"' : '') + '><span class="pipeline-routine__dot-inner"></span></span>';
+        var frac = document.createElement('span');
+        frac.className = 'pipeline-routine__frac';
+        frac.textContent = (r.done_count || 0) + '/' + (r.committed_count || 0);
+        row.appendChild(chip); row.appendChild(frac);   // narrow: dot (col 2, under the "today" header) + fraction (col 3)
         if (_routineExpanded[r.id]) li.classList.add('is-expanded');
 
         li.appendChild(row);

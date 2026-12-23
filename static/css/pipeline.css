@@ -379,7 +379,8 @@
     font-size: var(--font-size-sm, 0.8rem);
     white-space: nowrap;
 }
-.pipeline-routine__chip-label { font-variant-numeric: tabular-nums; }
+.pipeline-routine__frac { display: none; }        /* the done/committed fraction -- shown only in narrow collapse */
+.pipeline-routine__today-head { display: none; }  /* the single "today" column header -- shown only in narrow collapse */
 .pipeline-routine--dragging {
     opacity: 0.4;
 }
@@ -1106,20 +1107,33 @@
     /* NB: double-class selectors (.pipeline-track .pipeline-track__row) to out-specify the duplicate base
        grids in index.html's inline <style>, which loads after pipeline.css and would otherwise win. */
     .pipeline-track .pipeline-track__row { grid-template-columns: auto minmax(5rem, 1fr) 7rem auto; }
-    /* routines: collapse to the chip. flex so the name grows and pushes chip + actions to the right. */
-    .pipeline-routine--header { display: none; }
-    .pipeline-routine .pipeline-routine__row { display: flex; align-items: center; gap: var(--space-sm, 0.5rem); }
-    .pipeline-routine__name { flex: 1 1 auto; min-width: 5rem; }
-    .pipeline-routine .pipeline-routine__dots { display: none; }
-    .pipeline-routine__chip { display: inline-flex; flex: 0 0 auto; order: 1; }
-    .pipeline-routine__actions { flex: 0 0 auto; order: 2; }
-    .pipeline-routine.is-expanded .pipeline-routine__dots { display: grid; flex: 1 1 100%; order: 3; }
+    /* routines COLLAPSE to: name | today-dot | fraction | actions, with ONE centered "today" header over
+       the dot column. Fixed dot/fraction columns so they line up across rows. */
+    .pipeline-routine .pipeline-routine__row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 2.4rem 2.6rem auto;
+        align-items: center;
+        gap: var(--space-sm, 0.5rem);
+    }
+    .pipeline-routine__row > .pipeline-routine__color-dot { display: none; }   /* no identity dot in narrow mode */
+    .pipeline-routine__name { grid-column: 1; min-width: 0; }
+    .pipeline-routine .pipeline-routine__dots { display: none; }               /* the week (tap the dot to expand) */
+    .pipeline-routine__chip { display: inline-flex; justify-content: center; grid-column: 2; }
+    .pipeline-routine__frac { display: inline-flex; justify-content: center; grid-column: 3; font-variant-numeric: tabular-nums; color: var(--text-secondary, inherit); }
+    .pipeline-routine__actions { grid-column: 4; justify-content: flex-end; }
+    /* the single "today" header: hide the 7 weekday heads, show one centered label over the dot column */
+    .pipeline-routine--header { display: block; }
+    .pipeline-routine--header .pipeline-routine__color-dot,
+    .pipeline-routine--header .pipeline-routine__dots,
+    .pipeline-routine--header .pipeline-routine__actions { display: none; }
+    .pipeline-routine__today-head {
+        display: block; grid-column: 2; text-align: center;
+        font-size: var(--font-size-xxs, 0.65rem); text-transform: uppercase; letter-spacing: 0.08em;
+        color: var(--text-tertiary, inherit);
+    }
+    .pipeline-routine.is-expanded .pipeline-routine__dots { display: grid; grid-column: 1 / -1; }
     .pipeline-routine.is-expanded .pipeline-routine__chip { opacity: 0.55; }
-    /* routine dots sized to the mobile slider knob (~1.6rem) for touch -- the chip's today-dot and the
-       expanded week both read big. The button is a little larger as the tap target. */
-    .pipeline-routine__dot { width: 1.9rem; height: 1.9rem; }
-    .pipeline-routine__dot-inner { width: 1.6rem; height: 1.6rem; }
-    /* a min-height floor so rows (and the taller touch controls) aren't crowded */
+    /* a min-height floor so rows aren't crowded */
     .pipeline-track__row,
     .pipeline-routine__row { min-height: 2.75rem; }
 }
@@ -1160,6 +1174,9 @@
     /* fatter slider knob for touch -- >=50% larger than the default */
     .pipeline-track__input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; }
     .pipeline-track__input::-moz-range-thumb { width: 1.6rem; height: 1.6rem; border-radius: 50%; }
+    /* routine dots get the knob size here too -- narrowest only, parallel to the track knob */
+    .pipeline-routine__dot { width: 1.9rem; height: 1.9rem; }
+    .pipeline-routine__dot-inner { width: 1.6rem; height: 1.6rem; }
     /* narrowest: drop the identity/drag dot next to the title -- hand the name that space */
     .pipeline-track__row > .pipeline-track__dot,
     .pipeline-routine__row > .pipeline-routine__color-dot {
