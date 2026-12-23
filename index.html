@@ -9,7 +9,7 @@
          revalidated). Keep in step with index.html; bump on every deploy.
          Read it in the console with  MAESTRO_JS.version -->
     <script>
-      window.MAESTRO_JS = { version: "v0.6.76", built: "2026-12-22", view: "pipeline" };
+      window.MAESTRO_JS = { version: "v0.6.77", built: "2026-12-22", view: "pipeline" };
       console.log(
         "%c maestro-js " + window.MAESTRO_JS.version +
         " %c pipeline · " + window.MAESTRO_JS.built + " ",
@@ -75,20 +75,29 @@
         }
         body.substrate .semantic-only:empty { display: none; }   /* a now-unused row span -> no empty block */
 
-        /* --- backstage semantics: raw fields as a <dl>, the token <figure>, white header, the main input --- */
+        /* --- backstage: ONE un-emphasized substrate panel per item (provenance caption + a <dl> of raw fields) --- */
+        .pipeline-substrate { display: none; }
+        body.substrate .pipeline-substrate {
+            display: block;
+            margin: 0.2rem 0 0.35rem 1rem;
+            padding: 0.35rem 0.55rem;
+            border-inline-start: 2px solid #ddd;        /* neutral -- NOT the track color; backstage emphasizes nothing */
+            background: rgba(127, 127, 127, 0.04);
+        }
+        body.substrate .pipeline-substrate__prov {
+            display: block; color: #999; font-style: italic;
+            font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.62rem; margin-bottom: 0.25rem;
+        }
         body.substrate .pipeline-fields {
             display: grid;
             grid-template-columns: auto 1fr;
             gap: 0.05rem 0.6rem;
-            margin: 0.15rem 0 0.25rem 1rem;
+            margin: 0;
             font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
             font-size: 0.62rem;
-            opacity: 0.85;
         }
         body.substrate .pipeline-fields dt { color: #888; text-align: right; }
         body.substrate .pipeline-fields dd { margin: 0; color: #222; overflow-wrap: anywhere; }
-        body.substrate .pipeline-token { margin-inline-start: 1rem; }
-        body.substrate .pipeline-token figcaption.pipeline-token__prov { margin-bottom: 0.15rem; }
 
         /* white header band in the unstyled view (dark theme is off) */
         body.substrate .pipeline-heartbeat { background: #fff; border-bottom-color: #ddd; color: #222; }
@@ -224,6 +233,7 @@
             position: fixed;
             top: 0; left: 0; right: 0;
             z-index: 60;
+            min-width: 20rem;      /* an actual floor, same as the content -- below this it scrolls, never crushes */
             min-height: 68px;
             display: flex;
             align-items: center;
@@ -762,7 +772,7 @@
     <script src="./static/js/takes.js?v=v0.6.9" defer></script>
     <!-- Re-anchors the synthetic week to today; defer keeps it before pipeline.js. -->
     <script src="./static/js/substrate-date.js?v=v0.6.9" defer></script>
-    <script src="./static/js/pipeline.js?v=v0.6.76" defer></script>
+    <script src="./static/js/pipeline.js?v=v0.6.77" defer></script>
     <!-- Hover/press/slider sound FX for the whole surface (dumb WebAudio, no deps). -->
     <script src="./static/js/pipeline-sound.js?v=v0.6.23" defer></script>
     <!-- This surface's app identity: the node records it on the cap, the terminal lights the matching connector. -->

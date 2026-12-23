@@ -383,10 +383,13 @@
 
         li.appendChild(row);
 
-        var tfields = renderFields([['tag', track.tag], ['hex', track.hex], ['cycle', track.completion + '%']]);
-        tfields.classList.add('semantic-only');                 // raw identity, backstage-only
-        li.appendChild(tfields);
-        li.appendChild(renderTokenCard(trackToken(track), 'substrate.json · projects'));
+        var ttok = trackToken(track), tax = ttok.axes || {};
+        li.appendChild(renderSubstratePanel('substrate.json · projects', [
+            ['tag', track.tag], ['kind', ttok.kind], ['body', ttok.body], ['value', ttok.value],
+            ['heat', tax.heat], ['recency', tax.recency], ['salience', tax.salience],
+            ['id', String(ttok.id || '').slice(0, 8) + '…'],
+            ['ttl', (ttok.ttl === null ? 'salted' : ttok.ttl)], ['author', ttok.author]
+        ]));
 
         // Notes panel (data-node-type=project, data-node-id=<tag>).
         var notesPanel = document.createElement('div');
@@ -498,25 +501,17 @@
         }
         return dl;
     }
-    // The token, as a <figure>: provenance is the <figcaption>, the fields are a <dl>. Backstage-only
-    // (the onstage hide-rule on .pipeline-token still applies); reads as a complete, labeled record.
-    function renderTokenCard(tok, provenance) {
+    // ONE complete, un-emphasized substrate panel per item (backstage-only): a <figure> whose
+    // <figcaption> is the provenance and whose <dl> lists every raw field. Replaces the separate
+    // identity + token blocks (they overlapped and the token was over-emphasized).
+    function renderSubstratePanel(provenance, pairs) {
         var fig = document.createElement('figure');
-        fig.className = 'pipeline-token';
+        fig.className = 'pipeline-substrate';
         var cap = document.createElement('figcaption');
-        cap.className = 'pipeline-token__prov';
+        cap.className = 'pipeline-substrate__prov';
         cap.textContent = '‹ ' + provenance + ' ›';
         fig.appendChild(cap);
-        var ax = tok.axes || {};
-        fig.appendChild(renderFields([
-            ['kind', tok.kind],
-            ['body', tok.body],
-            ['value', tok.value],
-            ['heat', ax.heat], ['recency', ax.recency], ['salience', ax.salience],
-            ['id', String(tok.id || '').slice(0, 8) + '…'],
-            ['ttl', (tok.ttl === null ? 'salted' : tok.ttl)],
-            ['author', tok.author]
-        ]));
+        fig.appendChild(renderFields(pairs));
         return fig;
     }
 
@@ -1234,11 +1229,15 @@
 
         li.appendChild(row);
 
-        var rfields = renderFields([['id', r.id], ['hex', r.hex], ['today', r.today_state || '(none)'],
-            ['done', r.done_count], ['committed', r.committed_count], ['potential', r.potential_count]]);
-        rfields.classList.add('semantic-only');                 // raw identity, backstage-only
-        li.appendChild(rfields);
-        if (r.token) li.appendChild(renderTokenCard(r.token, 'substrate.json · routines'));
+        var rpairs = [['id', r.id], ['hex', r.hex], ['today', r.today_state || '(none)'],
+            ['done', r.done_count], ['committed', r.committed_count], ['potential', r.potential_count]];
+        if (r.token) {
+            var rt = r.token, rax = rt.axes || {};
+            rpairs = rpairs.concat([['kind', rt.kind], ['body', rt.body], ['value', rt.value],
+                ['heat', rax.heat], ['recency', rax.recency], ['salience', rax.salience],
+                ['ttl', (rt.ttl === null ? 'salted' : rt.ttl)], ['author', rt.author]]);
+        }
+        li.appendChild(renderSubstratePanel('substrate.json · routines', rpairs));
 
         // Notes panel
         var notesPanel = document.createElement('div');
