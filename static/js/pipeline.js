@@ -1734,7 +1734,45 @@
         meta.textContent = 'Window anchor: ' + (s.today || '') + ' · demo substrate' + ver;
     }
 
+    // Scratch notifications: a small teaser strip at the top of the board. The note text is
+    // UNTRUSTED-INBOUND (set via textContent, never innerHTML). Click -> opens/focuses CueVault
+    // to unpack the full note in its substrate view.
+    function renderNotifications() {
+        var host = document.querySelector('[data-notify]');
+        if (!host) return;
+        var notes = (state.substrate && state.substrate.notifications) || [];
+        if (!notes.length) { host.hidden = true; host.textContent = ''; return; }
+        host.hidden = false;
+        var latest = notes[0] || {};
+        host.innerHTML = ''
+            + '<button type="button" class="pipeline-notify__btn" data-notify-open '
+            +   'title="Unpack in CueVault">'
+            +   '<span class="pipeline-notify__bell" aria-hidden="true">&#x1F514;</span>'
+            +   '<span class="pipeline-notify__count">' + notes.length + '</span>'
+            +   '<span class="pipeline-notify__label">from scratch</span>'
+            +   '<span class="pipeline-notify__teaser"></span>'
+            +   '<span class="pipeline-notify__unpack" aria-hidden="true">unpack in CueVault &rarr;</span>'
+            + '</button>';
+        host.querySelector('.pipeline-notify__teaser').textContent =
+            (latest.title || latest.text || 'a scratch note');   // untrusted -> textContent
+    }
+
+    function openCueVault() {
+        var base = (window.CUEVAULT_URL || 'https://3dmath.github.io/sandbox/');
+        window.open(base + '#notifications', 'cuevault');   // named target -> focus existing / open one
+    }
+
+    function wireNotifications() {
+        var host = document.querySelector('[data-notify]');
+        if (!host || host.dataset.wired) return;
+        host.dataset.wired = '1';
+        host.addEventListener('click', function (ev) {
+            if (ev.target.closest('[data-notify-open]')) openCueVault();
+        });
+    }
+
     function renderAll() {
+        renderNotifications();
         renderTodayHeader();
         renderActiveTracks();
         renderRoutines();
@@ -3018,6 +3056,7 @@
         wireRoutineActions();
         wireRoutineEdit();
         wireLineAddNote();
+        wireNotifications();
         // wirePlanButtons / wireQueryStrip removed -- the canned op cards + query builder were ditched.
         wireReorder();
         wireBackstageReorder();

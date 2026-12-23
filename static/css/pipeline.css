@@ -1487,3 +1487,59 @@ body.substrate .pipeline-routine__name {
     border-color: var(--danger, #c0392b);
     color: #fff;
 }
+
+/* --- scratch notifications: a small teaser strip at the top of the board ---
+   Compact + muted; click opens/focuses CueVault to unpack the full note. The note text
+   is untrusted-inbound -- the JS sets it via textContent, never innerHTML. */
+.pipeline-notify { margin: 0 0 var(--space-md, 0.75rem); }
+.pipeline-notify[hidden] { display: none; }
+.pipeline-notify__btn {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs, 0.4rem);
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+    font-size: var(--text-sm, 0.85rem);
+    color: var(--text-secondary, inherit);
+    background: var(--surface-2, rgba(127, 127, 127, 0.06));
+    border: 1px solid var(--border, rgba(127, 127, 127, 0.18));
+    border-radius: var(--radius-md, 0.5rem);
+    padding: var(--space-xs, 0.4rem) var(--space-sm, 0.7rem);
+    transition: border-color 0.12s ease, background 0.12s ease;
+}
+.pipeline-notify__btn:hover,
+.pipeline-notify__btn:focus-visible {
+    border-color: var(--primary, #4a99a9);
+    background: var(--surface-3, rgba(127, 127, 127, 0.1));
+}
+.pipeline-notify__bell { font-size: 0.95em; flex: 0 0 auto; }
+.pipeline-notify__count {
+    flex: 0 0 auto;
+    font-weight: 700;
+    color: var(--primary, inherit);
+    background: var(--primary-tint, rgba(74, 153, 169, 0.14));
+    border-radius: var(--radius-full, 999px);
+    padding: 0 0.45em;
+    min-width: 1.4em;
+    text-align: center;
+}
+.pipeline-notify__label { flex: 0 0 auto; color: var(--text-tertiary, inherit); }
+.pipeline-notify__teaser {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-primary, inherit);
+}
+.pipeline-notify__unpack {
+    flex: 0 0 auto;
+    color: var(--primary, inherit);
+    font-size: 0.85em;
+    opacity: 0.85;
+}
+@container board (max-width: 34rem) {
+    .pipeline-notify__unpack { display: none; }   /* keep the strip compact on phones */
+}
