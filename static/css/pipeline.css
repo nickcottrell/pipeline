@@ -1022,10 +1022,10 @@
 .pipeline-today__weather {
     display: inline-flex;
     align-items: baseline;
+    flex-wrap: wrap;                     /* the long description wraps under the temp, left-aligned */
     gap: var(--space-xs, 0.25rem);
     color: var(--text-secondary, inherit);
     font-size: var(--font-size-sm, 0.875rem);
-    flex-shrink: 0;
 }
 
 .pipeline-today__weather-glyph {
@@ -1146,7 +1146,13 @@
     }
     .pipeline-track__slider {
         flex: 1 1 100%;
+        order: 2;                       /* the dial drops to its own line, under name + actions */
     }
+    /* edit/trash ride UP onto the title line, floated hard right */
+    .pipeline-track__row .pipeline-row__actions { order: 1; margin-inline-start: auto; }
+    /* fatter slider knob for touch -- >=50% larger than the default */
+    .pipeline-track__input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; }
+    .pipeline-track__input::-moz-range-thumb { width: 1.6rem; height: 1.6rem; border-radius: 50%; }
     /* narrowest: drop the identity/drag dot next to the title -- hand the name that space */
     .pipeline-track__row > .pipeline-track__dot,
     .pipeline-routine__row > .pipeline-routine__color-dot {
