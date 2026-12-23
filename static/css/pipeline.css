@@ -248,11 +248,6 @@
     opacity: 1;
 }
 
-/* PARKED: the per-item edit/delete (pencil/trash) interactions are hidden while we work out the
-   real line-item behaviors. Remove this block to bring them back. */
-[data-track-edit], [data-track-delete],
-[data-routine-edit], [data-routine-delete] { display: none; }
-
 /* --- routines: cadence node type ---
    Each routine is a row with seven triple-state dots, one per weekday.
    Layout-only here; colors come from Haberdash tokens so themed/unstyled
@@ -1134,6 +1129,18 @@
 /* Narrow (the mobile-sized paired window): the header STACKS instead of crushing the
    heading into a one-character column. Title takes the full width on top; weather + Push
    drop to a row beneath it. */
+/* Widest: tracks + routines share a right-floating layout so they ALIGN across the two cards -- the name
+   grows and fills the left; a 16rem CONTROL block (track sparkline+slider / the routine day-grid) floats
+   right; the pencil/trash sit in a 4.5rem actions column at the far right. Same name/control/actions widths
+   on both -> the sliders, dots, and action buttons line up. (.pipeline-track/.pipeline-routine prefix
+   out-specifies the duplicate base grids in index.html's inline <style>.) */
+.pipeline-track .pipeline-track__row {
+    grid-template-columns: auto minmax(0, 1fr) 4rem 12rem 4.5rem;
+}
+.pipeline-routine .pipeline-routine__row {
+    grid-template-columns: auto minmax(0, 1fr) 16rem 4.5rem;
+}
+
 /* ONE breakpoint: full desktop layout above, full mobile below -- no middle state. Container-query on the
    content box (.pipeline-layout__main), so it keys off the actual content width, not the window. */
 @container board (max-width: 34rem) {
