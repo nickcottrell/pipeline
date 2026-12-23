@@ -15,6 +15,15 @@
     margin-inline: auto;
 }
 
+/* Footer: a proper divider line above it, then the credit, centered. */
+.pipeline-layout__footer {
+    border-top: var(--border-width-sm, 1px) solid var(--border-light, rgba(255, 255, 255, 0.1));
+    margin-top: var(--space-lg, 1.5rem);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xxs, 0.2rem);
+}
+
 .pipeline-layout__main {
     max-width: 52rem;
     min-width: 20rem;               /* AN ACTUAL MIN WIDTH -- below this the window scrolls; it never crushes further */
@@ -1023,7 +1032,8 @@
 .pipeline-today__weather {
     display: inline-flex;
     align-items: baseline;
-    flex-wrap: wrap;                     /* the long description wraps under the temp, left-aligned */
+    flex-wrap: wrap;                     /* glyph + temp + description float/wrap in the narrow right column */
+    justify-content: flex-end;
     gap: var(--space-xs, 0.25rem);
     color: var(--text-secondary, inherit);
     font-size: var(--font-size-sm, 0.875rem);
@@ -1109,6 +1119,7 @@
     .pipeline-track__header-row,
     .pipeline-track__sparkline-header { display: none; }
     .pipeline-track .pipeline-track__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm, 0.5rem); min-height: 2.75rem; }
+    .pipeline-layout__main .pipeline-tracks { gap: 1rem; }   /* more breathing room between the stacked (2-line) track rows */
     .pipeline-track__name { flex: 1 1 8rem; min-width: 0; order: 0; }
     .pipeline-track__row .pipeline-row__actions { order: 1; margin-inline-start: auto; }
     .pipeline-track__slider { flex: 1 1 100%; order: 2; }
@@ -1117,9 +1128,12 @@
     .pipeline-track__row > .pipeline-track__dot { display: none; }
 
     /* routines: collapse to name | today-dot | fraction | actions, ONE centered "today" header, fat dots */
+    /* FIXED columns (not auto) so col1 is identical on the header row and the data rows -- that's what lands
+       the single "today" label dead over the dot column, and keeps name | dot | fraction | pencil+trash all
+       on one line. */
     .pipeline-routine .pipeline-routine__row {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 2.4rem 2.6rem auto;
+        grid-template-columns: minmax(0, 1fr) 2.4rem 3rem 4.5rem;
         align-items: center;
         gap: var(--space-sm, 0.5rem);
         min-height: 2.75rem;

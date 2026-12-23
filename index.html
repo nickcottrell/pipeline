@@ -9,7 +9,7 @@
          revalidated). Keep in step with index.html; bump on every deploy.
          Read it in the console with  MAESTRO_JS.version -->
     <script>
-      window.MAESTRO_JS = { version: "v0.6.72", built: "2026-12-22", view: "pipeline" };
+      window.MAESTRO_JS = { version: "v0.6.73", built: "2026-12-22", view: "pipeline" };
       console.log(
         "%c maestro-js " + window.MAESTRO_JS.version +
         " %c pipeline · " + window.MAESTRO_JS.built + " ",
@@ -32,7 +32,7 @@
     <script src="./static/js/spectra-theme-loader.js?v=v0.6.9"></script>
 
     <!-- Pipeline layout-only CSS: positioning + substrate-hide rules. -->
-    <link id="pipelineStyle" rel="stylesheet" href="./static/css/pipeline.css?v=v0.6.72">
+    <link id="pipelineStyle" rel="stylesheet" href="./static/css/pipeline.css?v=v0.6.73">
 
     <!-- Substrate mode CSS, lifted verbatim from the live layout.html so
          the substrate-toggle on the dock keeps working in the demo. -->
@@ -402,20 +402,22 @@
             justify-content: flex-end;
             gap: 0.25rem;
         }
-        /* Push now lives in the band, so the header reads as one left-aligned stack:
-           date title, ambient line, then weather below it -- no lonely right column. */
+        /* Widest: a WIDE heading column + a NARROW weather column floating on the right.
+           (Below the container breakpoint the reflow stacks them -- see the @container block.) */
         .pipeline-today__header {
             display: flex;
-            flex-direction: column;
-            align-items: stretch;
-            gap: 0.5rem;
+            flex-direction: row;
+            align-items: flex-start;
+            gap: var(--space-lg, 1.25rem);
         }
         .pipeline-today__right {
+            flex: 0 0 auto;
             display: flex;
-            flex-direction: row;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 0.5rem;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 0.25rem;
+            max-width: 12rem;
+            text-align: right;
         }
         .pipeline-today__actions {
             display: flex;
@@ -710,24 +712,25 @@
         <!-- V-Pool: metadata under the board -- a flat LIST OF FACTS from the live pool (event dates,
              upcoming schedule items, what's known/floating in context). Reads like facts; the queryable
              substrate. Hidden until paired: it's YOUR data, only when the card's in and the loop's closed. -->
-        <section class="pipeline-vpool mb-md" aria-label="active context — the live datastream" data-vpool hidden>
+        <!-- active context / vpool datastream -- REMOVED FOR NOW (rotateVpool no-ops when [data-vpool] is absent)
+        <section class="pipeline-vpool mb-md" aria-label="active context, the live datastream" data-vpool hidden>
             <div class="pipeline-vpool__header">
                 <span class="pipeline-horizon__label">active context</span>
                 <span class="pipeline-vpool__status font-xs text-tertiary" data-vpool-status aria-live="polite"></span>
             </div>
             <ul class="pipeline-vpool__list" data-vpool-list></ul>
             <p class="pipeline-vpool__empty font-sm text-tertiary" data-vpool-empty hidden>
-                Nothing in the pool yet &mdash; drop a gem or push a board to fill it.
+                Nothing in the pool yet, drop a gem or push a board to fill it.
             </p>
         </section>
+        -->
+
     </main>
 
     <footer class="pipeline-layout__footer p-md text-center">
         <small class="text-secondary font-sm" data-window-meta></small>
-        <small class="pipeline-layout__source text-tertiary font-sm">
-            open source &middot;
-            <a href="https://github.com/nickcottrell/pipeline" rel="noopener" target="_blank">github.com/nickcottrell/pipeline</a>
-            &mdash; this is a sample board; pair it to plug in your own data.
+        <small class="pipeline-layout__credit text-tertiary font-sm">
+            This is a private demo. All rights reserved. Made by Brand Magical.
         </small>
     </footer>
 
