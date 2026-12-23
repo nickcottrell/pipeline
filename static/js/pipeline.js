@@ -102,7 +102,7 @@
     window.cueDevSample = function (on) {
         _devSample = (on !== false);
         try { localStorage.setItem('pipeline-dev-sample', _devSample ? '1' : '0'); } catch (e) {}
-        try { _loadBank(); renderVpool(); updatePushVisibility(); } catch (e) {}
+        try { _loadBank(); renderVpool(); updatePushVisibility(); updateBandState(); } catch (e) {}
         console.log('[cue] dev sample mode ' + (_devSample ? 'ON -- machinery runs on the sample DB' : 'OFF'));
     };
 
@@ -997,12 +997,17 @@
     }
     function paintBand(tag) {
         var el = ensureHeartbeatBand();
-        var remain = Math.max(0, Math.ceil((_nextAt - Date.now()) / 1000));
         var time = el.querySelector('.pph-status__time');
         var sub = el.querySelector('.pph-status__sub');
+        if (!_live()) {                                        // inert until paired -- no live pulse without the runtime
+            if (time) time.textContent = 'heartbeat on pair';
+            if (sub) sub.textContent = 'pair your node to start the pulse';
+            return;
+        }
+        var remain = Math.max(0, Math.ceil((_nextAt - Date.now()) / 1000));
         if (time) time.textContent = 'next in ' + remain + 's';
-        if (sub) sub.textContent = 'regen #' + _beat + ' · every ' + Math.round(HEARTBEAT_MS / 1000) + 's'
-            + (_live() ? ' · live' : '') + (tag && tag !== 'regen' ? ' · ' + tag : '');
+        if (sub) sub.textContent = 'regen #' + _beat + ' · every ' + Math.round(HEARTBEAT_MS / 1000) + 's · live'
+            + (tag && tag !== 'regen' ? ' · ' + tag : '');
     }
     function flashBand() {
         var el = ensureHeartbeatBand();
@@ -1024,9 +1029,24 @@
         if (!t) return;
         t.classList.remove('is-fresh'); void t.offsetWidth; t.classList.add('is-fresh');
     }
+    function stopHeartbeat() { if (_hbTimer) { clearInterval(_hbTimer); _hbTimer = null; } }
     function restartHeartbeat() {
         if (_hbTimer) clearInterval(_hbTimer);
-        _hbTimer = setInterval(heartbeat, HEARTBEAT_MS);
+        _hbTimer = _live() ? setInterval(heartbeat, HEARTBEAT_MS) : null;   // the pulse runs ONLY while live (the surface is animated by the runtime)
+    }
+    // Reflect pairing on the band: live -> running pulse + enabled dial; off -> stopped, dial disabled, "on pair" hint.
+    function updateBandState() {
+        var el = ensureHeartbeatBand();
+        var live = _live();
+        el.classList.toggle('is-off', !live);
+        var slider = el.querySelector('.pipeline-heartbeat__slider');
+        if (slider) {
+            slider.disabled = !live;
+            slider.title = live ? 'update rate / generative temperature -- slide down for fewer updates (cooler)'
+                                : 'pair your node to start the heartbeat';
+        }
+        if (live) restartHeartbeat(); else stopHeartbeat();
+        paintBand();
     }
     // The slider IS generative temperature: high = hot/frequent regen, low = cool/rare. window.CUE_TEMP
     // (0..1) is exposed so the runtime model-pass can read the same dial as its sampling temperature.
@@ -1047,12 +1067,12 @@
         _nextAt = Date.now() + HEARTBEAT_MS;
         ensureHeartbeatBand();
         adoptHeaderControls();                                // pull the pair pill + Push into the header's right zone
-        paintBand();
-        restartHeartbeat();
-        setInterval(function () { paintBand(); }, 1000);     // the persistent countdown
+        updateBandState();                                   // start the pulse + enable the dial ONLY if live; else the "on pair" hint
+        setInterval(function () { paintBand(); }, 1000);     // the persistent countdown (paints the hint when off)
         setInterval(function () { try { rotateVpool(); } catch (e) {} }, 1500);   // the word-cloud rotation (display churn)
         window.addEventListener('load', adoptHeaderControls); // load-order safety: catch the pill if cue-pair.js ran late
-        window.addEventListener('cue:paired', function () { _loadBank(); renderVpool(); updatePushVisibility(); adoptHeaderControls(); });   // swap demo -> live pool; keep Push homed
+        window.addEventListener('cue:paired', function () { _loadBank(); renderVpool(); updatePushVisibility(); adoptHeaderControls(); updateBandState(); });   // swap demo -> live pool; keep Push homed; start the pulse
+        window.addEventListener('cue:unpaired', function () { updatePushVisibility(); adoptHeaderControls(); updateBandState(); });   // card out -> Push hides, pulse stops, dial disables
         // Tap the narrow routine chip -> expand/collapse that row's week. Delegated (rows re-render each beat),
         // and the choice is remembered in _routineExpanded so a regen doesn't snap it shut.
         document.addEventListener('click', function (ev) {
