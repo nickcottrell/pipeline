@@ -949,39 +949,66 @@
     function intervalFromTemp(t) { t = Math.max(0, Math.min(100, t)); return Math.round(HB_MAX - (t / 100) * (HB_MAX - HB_MIN)); }
     function tempFromInterval(ms) { return Math.round((HB_MAX - ms) / (HB_MAX - HB_MIN) * 100); }
 
+    // The header band: a 3-zone structure. LEFT (first-class) = two-tier heartbeat STATUS + the dial.
+    // RIGHT (gated) = the pair pill + Push, adopted in via adoptHeaderControls (pill lives in cue-pair.js,
+    // Push is static markup in the today section; both get relocated into .pph-right).
     function ensureHeartbeatBand() {
         var el = document.getElementById('pipeline-heartbeat');
         if (!el) {
             el = document.createElement('div');
             el.id = 'pipeline-heartbeat';
             el.className = 'pipeline-heartbeat';
-            var label = document.createElement('span');
-            label.className = 'pipeline-heartbeat__label';
-            el.appendChild(label);
+            // LEFT -- first-class: status (two-tier) + dial
+            var left = document.createElement('div'); left.className = 'pph-left';
+            var status = document.createElement('div'); status.className = 'pph-status';
+            var main = document.createElement('div'); main.className = 'pph-status__main';
+            var heart = document.createElement('i'); heart.className = 'pph-status__heart'; heart.textContent = '♥';
+            var time = document.createElement('span'); time.className = 'pph-status__time';
+            main.appendChild(heart); main.appendChild(time);
+            var sub = document.createElement('div'); sub.className = 'pph-status__sub';
+            status.appendChild(main); status.appendChild(sub);
             var slider = document.createElement('input');
             slider.type = 'range';
-            slider.className = 'pipeline-heartbeat__slider';
+            slider.className = 'pipeline-heartbeat__slider slider__input';   // Haberdash slider class + Spectra accent
             slider.min = '0'; slider.max = '100'; slider.step = '1';
             slider.value = String(tempFromInterval(HEARTBEAT_MS));
             slider.title = 'update rate / generative temperature -- slide down for fewer updates (cooler)';
             slider.setAttribute('aria-label', 'heartbeat rate / generative temperature');
             slider.addEventListener('input', function () { setTemp(Number(slider.value)); });
-            el.appendChild(slider);
+            left.appendChild(status); left.appendChild(slider);
+            // RIGHT -- gated cluster: pill + push get adopted here
+            var right = document.createElement('div'); right.className = 'pph-right';
+            el.appendChild(left); el.appendChild(right);
             document.body.appendChild(el);
         }
         return el;
     }
+    // Relocate the pair pill (cue-pair.js) and Push (today section) into the header's right zone. Idempotent
+    // (appendChild on an already-adopted node is a no-op reparent), so it's safe to call on load, on pair, etc.
+    // -- which also makes it load-order-proof: whichever created-later node is picked up on the next call.
+    function adoptHeaderControls() {
+        var el = ensureHeartbeatBand();
+        var right = el.querySelector('.pph-right');
+        if (!right) return;
+        var pill = document.getElementById('cuepair-pill');
+        if (pill && pill.parentNode !== right) right.appendChild(pill);
+        var push = document.querySelector('[data-role="snapshot-push"]');
+        if (push && push.parentNode !== right) right.appendChild(push);
+    }
     function paintBand(tag) {
         var el = ensureHeartbeatBand();
         var remain = Math.max(0, Math.ceil((_nextAt - Date.now()) / 1000));
-        var lab = el.querySelector('.pipeline-heartbeat__label');
-        if (lab) lab.textContent =
-            '♥ heartbeat · every ' + Math.round(HEARTBEAT_MS / 1000) + 's · regen #' + _beat +
-            ' · next in ' + remain + 's' + (tag && tag !== 'regen' ? ' · ' + tag : '');
+        var time = el.querySelector('.pph-status__time');
+        var sub = el.querySelector('.pph-status__sub');
+        if (time) time.textContent = 'next in ' + remain + 's';
+        if (sub) sub.textContent = 'regen #' + _beat + ' · every ' + Math.round(HEARTBEAT_MS / 1000) + 's'
+            + (_live() ? ' · live' : '') + (tag && tag !== 'regen' ? ' · ' + tag : '');
     }
     function flashBand() {
         var el = ensureHeartbeatBand();
-        el.classList.remove('is-beat'); void el.offsetWidth; el.classList.add('is-beat');
+        var heart = el.querySelector('.pph-status__heart');   // pulse the heart, not the whole bar
+        if (!heart) return;
+        heart.classList.remove('is-beat'); void heart.offsetWidth; heart.classList.add('is-beat');
     }
     // Pulse the unlocked caps so the regen is VISIBLE each tick (content may be identical -- the pulse IS the
     // signal that it ran). Locked caps do not pulse: frozen is still, alive is moving.
@@ -1019,15 +1046,28 @@
         window.CUE_TEMP = tempFromInterval(HEARTBEAT_MS) / 100;
         _nextAt = Date.now() + HEARTBEAT_MS;
         ensureHeartbeatBand();
+        adoptHeaderControls();                                // pull the pair pill + Push into the header's right zone
         paintBand();
         restartHeartbeat();
         setInterval(function () { paintBand(); }, 1000);     // the persistent countdown
         setInterval(function () { try { rotateVpool(); } catch (e) {} }, 1500);   // the word-cloud rotation (display churn)
-        window.addEventListener('cue:paired', function () { _loadBank(); renderVpool(); updatePushVisibility(); });   // swap demo -> live pool
+        window.addEventListener('load', adoptHeaderControls); // load-order safety: catch the pill if cue-pair.js ran late
+        window.addEventListener('cue:paired', function () { _loadBank(); renderVpool(); updatePushVisibility(); adoptHeaderControls(); });   // swap demo -> live pool; keep Push homed
+        // Tap the narrow routine chip -> expand/collapse that row's week. Delegated (rows re-render each beat),
+        // and the choice is remembered in _routineExpanded so a regen doesn't snap it shut.
+        document.addEventListener('click', function (ev) {
+            var ex = (ev.target && ev.target.closest) ? ev.target.closest('[data-routine-expand]') : null;
+            if (!ex) return;
+            var li = ex.closest('.pipeline-routine'); if (!li) return;
+            var id = li.getAttribute('data-routine-id');
+            var on = li.classList.toggle('is-expanded');
+            if (id) _routineExpanded[id] = on ? 1 : 0;
+        });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startHeartbeat);
     else startHeartbeat();
 
+    var _routineExpanded = {};   // routine id -> expanded? (the narrow collapse chip; persists across re-render in a session)
     function renderRoutines() {
         var s = state.substrate;
         var list = document.querySelector('[data-routines-list]');
@@ -1132,6 +1172,20 @@
         for (var i = 0; i < days.length; i++) {
             dotsContainer.appendChild(renderRoutineDay(r, days[i]));
         }
+        // Narrow-collapse chip: today's dot + a done/committed count. CSS-hidden until --narrow (34rem);
+        // tapping it toggles .is-expanded to swap the full 7-day grid back in. Reuses the routine dot visuals.
+        var ts = r.today_state;
+        var chipState = (ts === 'done' || ts === 'committed' || ts === 'potential') ? ts : '';
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'pipeline-routine__chip';
+        chip.setAttribute('data-routine-expand', '');
+        chip.setAttribute('aria-label', 'show the week for ' + r.name);
+        chip.innerHTML = '<span class="pipeline-routine__dot pipeline-routine__dot--today"'
+            + (chipState ? ' data-state="' + chipState + '"' : '') + '><span class="pipeline-routine__dot-inner"></span></span>'
+            + '<span class="pipeline-routine__chip-label">today · ' + (r.done_count || 0) + '/' + (r.committed_count || 0) + '</span>';
+        row.appendChild(chip);
+        if (_routineExpanded[r.id]) li.classList.add('is-expanded');
 
         li.appendChild(row);
 

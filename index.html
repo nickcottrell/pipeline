@@ -9,7 +9,7 @@
          revalidated). Keep in step with index.html; bump on every deploy.
          Read it in the console with  MAESTRO_JS.version -->
     <script>
-      window.MAESTRO_JS = { version: "v0.6.58", built: "2026-12-22", view: "pipeline" };
+      window.MAESTRO_JS = { version: "v0.6.59", built: "2026-12-22", view: "pipeline" };
       console.log(
         "%c maestro-js " + window.MAESTRO_JS.version +
         " %c pipeline · " + window.MAESTRO_JS.built + " ",
@@ -32,7 +32,7 @@
     <script src="./static/js/spectra-theme-loader.js?v=v0.6.9"></script>
 
     <!-- Pipeline layout-only CSS: positioning + substrate-hide rules. -->
-    <link id="pipelineStyle" rel="stylesheet" href="./static/css/pipeline.css?v=v0.6.22">
+    <link id="pipelineStyle" rel="stylesheet" href="./static/css/pipeline.css?v=v0.6.59">
 
     <!-- Substrate mode CSS, lifted verbatim from the live layout.html so
          the substrate-toggle on the dock keeps working in the demo. -->
@@ -178,35 +178,61 @@
         .pipeline-cap__facet:focus { outline: 1px solid rgba(74, 144, 217, 0.6); outline-offset: 1px; }
         /* Persistent heartbeat band across the top -- the pool's pulse + the rate/temperature slider.
            Always visible; flashes on each regen. Unlocked caps pulse in step (.is-fresh); locked stay still. */
-        body { padding-top: 24px; }
+        /* Breakpoints (media queries can't read CSS vars, so these literals are the source of truth,
+           referenced by name in comments): --jumbled 820px (tablet/portrait crowds), --narrow 520px (phone). */
+        body { padding-top: 48px; }
+        /* The header band: heartbeat STATUS + dial (left, first-class) · pair + push (right, gated on pair).
+           Haberdash + Spectra tokens (var with fallback -> safe if a token is absent). */
         .pipeline-heartbeat {
             position: fixed;
             top: 0; left: 0; right: 0;
             z-index: 60;
-            height: 24px;
+            min-height: 48px;
             display: flex;
             align-items: center;
-            justify-content: center;
-            gap: 0.6rem;
+            justify-content: space-between;
+            gap: var(--space-md, 0.75rem);
+            padding: 0 var(--space-md, 0.75rem);
             pointer-events: none;
-            font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-            font-size: 0.6rem;
-            letter-spacing: 0.02em;
-            color: #b85d00;
-            background: rgba(184, 93, 0, 0.08);
-            border-bottom: 1px solid rgba(184, 93, 0, 0.18);
+            box-sizing: border-box;
+            color: var(--text-primary, #e7e9ee);
+            background: var(--surface, #13151a);
+            border-bottom: var(--border-width-sm, 1px) solid var(--border-light, rgba(255, 255, 255, 0.08));
         }
-        .pipeline-heartbeat.is-beat { animation: pipelineBeat 700ms ease-out; }
-        @keyframes pipelineBeat {
-            0% { background: rgba(184, 93, 0, 0.34); }
-            100% { background: rgba(184, 93, 0, 0.08); }
-        }
+        /* LEFT -- first-class: two-tier status + the dial */
+        .pph-left { display: flex; align-items: center; gap: var(--space-md, 0.75rem); min-width: 0; pointer-events: auto; }
+        .pph-status { display: flex; flex-direction: column; justify-content: center; line-height: 1.2; min-width: 0; }
+        .pph-status__main { display: inline-flex; align-items: baseline; gap: 0.4em; white-space: nowrap;
+            font-size: var(--font-size-sm, 0.8rem); color: var(--text-primary, #e7e9ee); }
+        .pph-status__heart { color: var(--primary, #b85d00); font-style: normal; display: inline-block; transform-origin: center; }
+        .pph-status__heart.is-beat { animation: pipelineHeart 700ms ease-out; }
+        @keyframes pipelineHeart { 0% { transform: scale(1.5); opacity: 1; } 100% { transform: scale(1); opacity: 0.85; } }
+        .pph-status__time { font-variant-numeric: tabular-nums; opacity: 0.82; }
+        .pph-status__sub { font-family: var(--font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+            font-size: var(--font-size-xxs, 0.6rem); letter-spacing: 0.02em; color: var(--text-tertiary, #6b7280);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .pipeline-heartbeat__slider {
-            pointer-events: auto;
-            width: 90px;
-            height: 3px;
-            accent-color: #b85d00;
-            cursor: pointer;
+            pointer-events: auto; width: 110px; height: 4px;
+            accent-color: var(--primary, #b85d00); cursor: ew-resize;
+        }
+        /* RIGHT -- gated cluster: the pair pill + Push (Push hides off-pair via updatePushVisibility) */
+        .pph-right { display: flex; align-items: center; gap: var(--space-sm, 0.5rem); pointer-events: auto; }
+        /* relocate + re-theme the portable cue-pair pill in place (higher specificity beats cue-pair.js's own rules) */
+        #pipeline-heartbeat #cuepair-pill {
+            position: static; top: auto; right: auto; z-index: auto;
+            font: var(--font-weight-medium, 600) var(--font-size-xs, 13px)/1 var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+            padding: var(--space-xs, 0.4rem) var(--space-sm, 0.7rem);
+            border-radius: var(--radius-full, 999px); border: 1px solid;
+        }
+        #pipeline-heartbeat #cuepair-pill.paired { color: var(--success, #157a52); background: var(--success-tint, rgba(21, 122, 82, 0.12)); border-color: var(--success, #9adcbd); }
+        #pipeline-heartbeat #cuepair-pill.unpaired { color: var(--primary, #2f55a8); background: var(--primary-tint, rgba(47, 85, 168, 0.10)); border-color: var(--primary, #aec4ee); }
+        #pipeline-heartbeat .pipeline-today__push { margin: 0; flex: 0 0 auto; align-self: center; }
+        /* header at --narrow (phone, 34rem -- the board's existing breakpoint): tighten, shrink the dial,
+           drop the quiet sub-line */
+        @media (max-width: 34rem) {
+            .pipeline-heartbeat { gap: var(--space-sm, 0.5rem); padding: 0 var(--space-sm, 0.5rem); }
+            .pipeline-heartbeat__slider { width: 72px; }
+            .pph-status__sub { display: none; }
         }
         .pipeline-cap.is-fresh { animation: pipelineCapFresh 700ms ease-out; }
         [data-horizon-text].is-fresh { animation: pipelineCapFresh 700ms ease-out; }
@@ -691,7 +717,7 @@
     <script src="./static/js/takes.js?v=v0.6.9" defer></script>
     <!-- Re-anchors the synthetic week to today; defer keeps it before pipeline.js. -->
     <script src="./static/js/substrate-date.js?v=v0.6.9" defer></script>
-    <script src="./static/js/pipeline.js?v=v0.6.58" defer></script>
+    <script src="./static/js/pipeline.js?v=v0.6.59" defer></script>
     <!-- Hover/press/slider sound FX for the whole surface (dumb WebAudio, no deps). -->
     <script src="./static/js/pipeline-sound.js?v=v0.6.23" defer></script>
     <!-- This surface's app identity: the node records it on the cap, the terminal lights the matching connector. -->

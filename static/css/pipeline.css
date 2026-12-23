@@ -356,6 +356,24 @@
 .pipeline-routine__drag-handle:active {
     cursor: grabbing;
 }
+
+/* The narrow-collapse chip: today's dot + a done/committed count, standing in for the full week.
+   display:none until the --narrow (34rem) media query shows it; tapping it expands the row to the
+   7-day grid. Reuses the routine dot visuals so today's state reads the same as in the full strip. */
+.pipeline-routine__chip {
+    display: none;
+    align-items: center;
+    gap: var(--space-xs, 0.25rem);
+    appearance: none;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    color: var(--text-secondary, inherit);
+    font-size: var(--font-size-sm, 0.8rem);
+    white-space: nowrap;
+}
+.pipeline-routine__chip-label { font-variant-numeric: tabular-nums; }
 .pipeline-routine--dragging {
     opacity: 0.4;
 }
@@ -1070,6 +1088,16 @@
 /* Narrow (the mobile-sized paired window): the header STACKS instead of crushing the
    heading into a one-character column. Title takes the full width on top; weather + Push
    drop to a row beneath it. */
+/* --jumbled (tablet / portrait, 52rem): the sparkline column is what crushes the track names, so DROP
+   it here and collapse the grid to dot | name | slider | actions -- names get their room back. Narrow
+   (34rem) goes further and stacks. Two purposeful breakpoints; no scattered magic numbers. */
+@media (max-width: 52rem) {
+    .pipeline-track__sparkline-slot,
+    .pipeline-track__header-row,
+    .pipeline-track__sparkline-header { display: none; }
+    .pipeline-track__row { grid-template-columns: auto minmax(0, 1fr) minmax(6rem, 16rem) auto; }
+}
+
 @media (max-width: 34rem) {
     .pipeline-today__header {
         flex-direction: column;
@@ -1085,8 +1113,7 @@
     .pipeline-today__weather {
         align-self: auto;
     }
-    /* Tracks + routines stack at narrow: the slider / week-dots drop to their own
-       full-width line instead of crushing the name into a column. */
+    /* Tracks + routines stack at narrow: controls drop to their own full-width line. */
     .pipeline-track__row,
     .pipeline-routine__row {
         display: flex;
@@ -1099,10 +1126,16 @@
         flex: 1 1 8rem;
         min-width: 0;
     }
-    .pipeline-track__slider,
-    .pipeline-routine__dots {
+    .pipeline-track__slider {
         flex: 1 1 100%;
     }
+    /* Routine week COLLAPSES to a today-dot + count chip (tap to expand). The shared day-head strip
+       and the per-row 7-dot grid hide; the chip shows. An expanded row swaps them back. */
+    .pipeline-routine--header { display: none; }
+    .pipeline-routine__dots { display: none; }
+    .pipeline-routine__chip { display: inline-flex; }
+    .pipeline-routine.is-expanded .pipeline-routine__dots { display: grid; flex: 1 1 100%; }
+    .pipeline-routine.is-expanded .pipeline-routine__chip { opacity: 0.55; }
     .pipeline-plan__grid {
         grid-template-columns: 1fr;   /* the three plan buttons stack */
     }
