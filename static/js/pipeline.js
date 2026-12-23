@@ -348,7 +348,8 @@
         row.className = 'pipeline-track__row';
         row.innerHTML = ''
             + '<span class="pipeline-track__dot pipeline-track__drag-handle" title="Drag to reorder" aria-hidden="true"></span>'
-            + '<span class="pipeline-track__name" data-track-name-display></span>'
+            + '<span class="pipeline-track__name"><span data-track-name-display></span>'
+            +   '<button type="button" class="pipeline-rename-btn" data-track-rename title="Rename">&#x270F;&#xFE0F;</button></span>'
             + '<span class="semantic-only text-tertiary font-sm" data-track-semantic></span>'
             + '<span class="pipeline-track__sparkline-slot" data-sparkline-slot></span>'
             + '<label class="slider pipeline-track__slider">'
@@ -1204,6 +1205,11 @@
         nameDisp.setAttribute('data-routine-name-display', '');
         nameDisp.textContent = r.name;
         nameEl.appendChild(nameDisp);
+        var rrename = document.createElement('button');
+        rrename.type = 'button'; rrename.className = 'pipeline-rename-btn';
+        rrename.setAttribute('data-routine-rename', ''); rrename.title = 'Rename';
+        rrename.innerHTML = '&#x270F;&#xFE0F;';
+        nameEl.appendChild(rrename);
         li.setAttribute('data-routine-name', r.name);
         // raw identity moves OUT of the name into a semantic <dl> on the panel below (see li build)
 
@@ -1755,7 +1761,7 @@
     // Inline rename (POST /api/tracks/<tag>/rename) -> mutate substrate.
     function wireTrackEdit() {
         document.body.addEventListener('click', function (ev) {
-            var btn = ev.target.closest('[data-track-edit]');
+            var btn = ev.target.closest('[data-track-rename]');   // the backstage title-pencil (rename)
             if (!btn) return;
             ev.preventDefault();
             var li = btn.closest('.pipeline-track');
@@ -1810,7 +1816,7 @@
     // routines are as editable as tracks.
     function wireRoutineEdit() {
         document.body.addEventListener('click', function (ev) {
-            var btn = ev.target.closest('[data-routine-edit]');
+            var btn = ev.target.closest('[data-routine-rename]');   // the backstage title-pencil (rename)
             if (!btn) return;
             ev.preventDefault();
             var li = btn.closest('[data-routine-id]');
@@ -1864,6 +1870,19 @@
     // Mute / delete for tracks + routines (these buttons render but were never wired). Local: drop the row
     // from the active substrate + re-render. Paired: replay the engine's own mute/delete, then resync. Mute
     // drops a track from the ACTIVE list (it moves to muted); delete removes it outright.
+    function deleteTrack(tag) {
+        cueEngine('POST', '/api/tracks/' + encodeURIComponent(tag) + '/delete');
+        if (state.substrate && state.substrate.projects)
+            state.substrate.projects = state.substrate.projects.filter(function (p) { return p.tag !== tag; });
+        renderAll(); renderVpool();
+    }
+    function deleteRoutine(id) {
+        cueEngine('DELETE', '/api/routines/' + encodeURIComponent(id));
+        if (state.substrate && state.substrate.routines)
+            state.substrate.routines = state.substrate.routines.filter(function (r) { return r.id !== id; });
+        renderAll(); renderVpool();
+    }
+    // Trash -> a screen takeover confirm (no more silent delete). Mute (if ever rendered) stays immediate.
     function wireTrackActions() {
         document.body.addEventListener('click', function (ev) {
             var mute = ev.target.closest('[data-track-mute]');
@@ -1873,7 +1892,12 @@
             var tag = li && li.getAttribute('data-track-tag');
             if (!tag) return;
             ev.preventDefault();
-            cueEngine('POST', '/api/tracks/' + encodeURIComponent(tag) + (del ? '/delete' : '/mute'));
+            if (del) {
+                openTakeover({ glyph: '🗑', title: 'Delete?', sub: li.getAttribute('data-track-name') || 'this track',
+                    danger: true, confirmLabel: 'Delete', onConfirm: function () { deleteTrack(tag); } });
+                return;
+            }
+            cueEngine('POST', '/api/tracks/' + encodeURIComponent(tag) + '/mute');
             if (state.substrate && state.substrate.projects)
                 state.substrate.projects = state.substrate.projects.filter(function (p) { return p.tag !== tag; });
             renderAll(); renderVpool();
@@ -1888,10 +1912,90 @@
             var id = li && li.getAttribute('data-routine-id');
             if (!id) return;
             ev.preventDefault();
-            cueEngine(del ? 'DELETE' : 'POST', '/api/routines/' + encodeURIComponent(id) + (del ? '' : '/mute'));
+            if (del) {
+                openTakeover({ glyph: '🗑', title: 'Delete?', sub: li.getAttribute('data-routine-name') || 'this routine',
+                    danger: true, confirmLabel: 'Delete', onConfirm: function () { deleteRoutine(id); } });
+                return;
+            }
+            cueEngine('POST', '/api/routines/' + encodeURIComponent(id) + '/mute');
             if (state.substrate && state.substrate.routines)
                 state.substrate.routines = state.substrate.routines.filter(function (r) { return r.id !== id; });
             renderAll(); renderVpool();
+        });
+    }
+
+    // --- SCREEN TAKEOVER: one reusable full-screen overlay (delete-confirm, or add-note with a big field) ---
+    var _tkConfirm = null;
+    function ensureTakeover() {
+        var ov = document.getElementById('pipeline-takeover');
+        if (ov) return ov;
+        ov = document.createElement('div');
+        ov.id = 'pipeline-takeover';
+        ov.innerHTML =
+            '<div class="pipeline-takeover__panel" role="dialog" aria-modal="true">' +
+              '<div class="pipeline-takeover__glyph" data-tk-glyph aria-hidden="true"></div>' +
+              '<h2 class="pipeline-takeover__title" data-tk-title></h2>' +
+              '<p class="pipeline-takeover__sub" data-tk-sub></p>' +
+              '<textarea class="pipeline-takeover__field" data-tk-field rows="3"></textarea>' +
+              '<div class="pipeline-takeover__actions">' +
+                '<button type="button" class="pipeline-takeover__cancel" data-tk-cancel>Cancel</button>' +
+                '<button type="button" class="pipeline-takeover__confirm" data-tk-confirm></button>' +
+              '</div>' +
+            '</div>';
+        document.body.appendChild(ov);
+        ov.addEventListener('click', function (e) { if (e.target === ov) closeTakeover(); });
+        ov.querySelector('[data-tk-cancel]').addEventListener('click', closeTakeover);
+        ov.querySelector('[data-tk-field]').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (_tkConfirm) _tkConfirm(); }
+            else if (e.key === 'Escape') { closeTakeover(); }
+        });
+        return ov;
+    }
+    function closeTakeover() { var ov = document.getElementById('pipeline-takeover'); if (ov) ov.classList.remove('show'); _tkConfirm = null; }
+    function openTakeover(opts) {
+        var ov = ensureTakeover();
+        ov.querySelector('[data-tk-glyph]').textContent = opts.glyph || '';
+        ov.querySelector('[data-tk-title]').textContent = opts.title || '';
+        ov.querySelector('[data-tk-sub]').textContent = opts.sub || '';
+        var field = ov.querySelector('[data-tk-field]');
+        field.hidden = !opts.field; field.value = '';
+        if (opts.field) field.placeholder = opts.placeholder || '';
+        var btn = ov.querySelector('[data-tk-confirm]');
+        btn.textContent = opts.confirmLabel || 'OK';
+        btn.className = 'pipeline-takeover__confirm' + (opts.danger ? ' is-danger' : '');
+        _tkConfirm = function () {
+            var val = opts.field ? field.value.trim() : true;
+            if (opts.field && !val) { field.focus(); return; }   // never confirm an empty note
+            closeTakeover();
+            if (opts.onConfirm) opts.onConfirm(val);
+        };
+        btn.onclick = _tkConfirm;
+        ov.classList.add('show');
+        if (opts.field) setTimeout(function () { field.focus(); }, 60);
+    }
+    // Route a takeover's text to the item's (hidden) notes form -> reuses the exact add-note path.
+    function addNoteTo(nodeType, nodeId, text) {
+        var all = document.querySelectorAll('.pipeline-notes'), panel = null;
+        for (var i = 0; i < all.length; i++) {
+            if (all[i].getAttribute('data-node-type') === nodeType && all[i].getAttribute('data-node-id') === nodeId) { panel = all[i]; break; }
+        }
+        var form = panel && panel.querySelector('[data-notes-form]');
+        var input = form && form.querySelector('[name="body"]');
+        if (input && form) { input.value = text; if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event('submit', { cancelable: true })); }
+    }
+    // Row pencil -> ADD A NOTE (the rename moved to the backstage title-pencil, [data-*-rename]).
+    function wireLineAddNote() {
+        document.body.addEventListener('click', function (ev) {
+            var t = ev.target.closest('[data-track-edit]'), r = ev.target.closest('[data-routine-edit]');
+            if (!t && !r) return;
+            ev.preventDefault();
+            var li = (t || r).closest(t ? '.pipeline-track' : '[data-routine-id]'); if (!li) return;
+            var nodeType = t ? 'project' : 'routine';
+            var nodeId = t ? li.getAttribute('data-track-tag') : li.getAttribute('data-routine-id');
+            var name = (t ? li.getAttribute('data-track-name') : li.getAttribute('data-routine-name')) || 'this item';
+            openTakeover({ glyph: '✏️', title: 'Add a note', sub: 'to ' + name, field: true,
+                placeholder: 'a note about ' + name + '…', confirmLabel: 'Add',
+                onConfirm: function (text) { addNoteTo(nodeType, nodeId, text); } });
         });
     }
 
@@ -2877,6 +2981,7 @@
         wireTrackActions();
         wireRoutineActions();
         wireRoutineEdit();
+        wireLineAddNote();
         // wirePlanButtons / wireQueryStrip removed -- the canned op cards + query builder were ditched.
         wireReorder();
         wireRoutineDots();

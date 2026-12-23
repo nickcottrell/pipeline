@@ -1320,3 +1320,150 @@
     white-space: pre-wrap;
     overflow-x: auto;
 }
+
+/* --- line-item rename pencil (title-side, BACKSTAGE ONLY) ---
+   The row pencil ([data-*-edit]) now adds a note. Renaming moved here, a small
+   pencil sitting beside the item title -- revealed only when the style is off. */
+
+.pipeline-rename-btn {
+    display: none;            /* onstage: hidden -- the title carries no chrome */
+    appearance: none;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    padding: 0 var(--space-xs, 0.25rem);
+    margin-left: var(--space-xs, 0.25rem);
+    line-height: 1;
+    font-size: 0.85em;
+    color: inherit;
+    opacity: 0.55;
+    transition: opacity 0.1s ease;
+}
+
+body.substrate .pipeline-rename-btn {
+    display: inline-flex;
+    align-items: center;
+}
+
+body.substrate .pipeline-rename-btn:hover,
+body.substrate .pipeline-rename-btn:focus-visible {
+    opacity: 1;
+}
+
+/* backstage: let the title show its pencil inline rather than clipping it */
+body.substrate .pipeline-track__name,
+body.substrate .pipeline-routine__name {
+    overflow: visible;
+    white-space: normal;
+    display: inline-flex;
+    align-items: baseline;
+}
+
+/* --- SCREEN TAKEOVER: one full-screen overlay (delete-confirm / add-note) ---
+   A spatial layer floating forward; the surface behind it recedes under blur. */
+
+#pipeline-takeover {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-lg, 1.5rem);
+    background: color-mix(in srgb, var(--surface, #111) 72%, transparent);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+
+#pipeline-takeover.show {
+    display: flex;
+    animation: pipeline-takeover-in 160ms ease;
+}
+
+@keyframes pipeline-takeover-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.pipeline-takeover__panel {
+    width: 100%;
+    max-width: 28rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: var(--space-sm, 0.75rem);
+    padding: var(--space-xl, 2rem) var(--space-lg, 1.5rem);
+    background: var(--surface, #1a1a1a);
+    border-radius: var(--radius-md, 0.5rem);
+    box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.45);
+}
+
+.pipeline-takeover__glyph {
+    font-size: 4rem;
+    line-height: 1;
+}
+
+.pipeline-takeover__title {
+    margin: 0;
+    font-size: var(--text-xl, 1.5rem);
+    color: var(--text-primary, inherit);
+}
+
+.pipeline-takeover__sub {
+    margin: 0;
+    color: var(--text-secondary, inherit);
+    opacity: 0.8;
+}
+
+.pipeline-takeover__field {
+    width: 100%;
+    margin-top: var(--space-xs, 0.25rem);
+    padding: var(--space-sm, 0.75rem);
+    font-size: var(--text-lg, 1.25rem);
+    font-family: inherit;
+    line-height: 1.4;
+    color: var(--text-primary, inherit);
+    background: var(--surface-2, rgba(255, 255, 255, 0.05));
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.15));
+    border-radius: var(--radius-sm, 0.25rem);
+    resize: vertical;
+}
+
+.pipeline-takeover__field[hidden] {
+    display: none;
+}
+
+.pipeline-takeover__actions {
+    display: flex;
+    gap: var(--space-sm, 0.75rem);
+    margin-top: var(--space-sm, 0.75rem);
+}
+
+.pipeline-takeover__cancel,
+.pipeline-takeover__confirm {
+    appearance: none;
+    cursor: pointer;
+    padding: var(--space-xs, 0.4rem) var(--space-lg, 1.25rem);
+    font-size: var(--text-md, 1rem);
+    font-family: inherit;
+    border-radius: var(--radius-sm, 0.25rem);
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.2));
+}
+
+.pipeline-takeover__cancel {
+    background: transparent;
+    color: var(--text-secondary, inherit);
+}
+
+.pipeline-takeover__confirm {
+    background: var(--primary, #4a9);
+    border-color: var(--primary, #4a9);
+    color: var(--on-primary, #fff);
+}
+
+.pipeline-takeover__confirm.is-danger {
+    background: var(--danger, #c0392b);
+    border-color: var(--danger, #c0392b);
+    color: #fff;
+}
