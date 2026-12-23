@@ -9,7 +9,7 @@
          revalidated). Keep in step with index.html; bump on every deploy.
          Read it in the console with  MAESTRO_JS.version -->
     <script>
-      window.MAESTRO_JS = { version: "v0.6.89", built: "2026-12-23", view: "pipeline" };
+      window.MAESTRO_JS = { version: "v0.6.90", built: "2026-12-23", view: "pipeline" };
       console.log(
         "%c maestro-js " + window.MAESTRO_JS.version +
         " %c pipeline · " + window.MAESTRO_JS.built + " ",
@@ -75,29 +75,35 @@
         }
         body.substrate .semantic-only:empty { display: none; }   /* a now-unused row span -> no empty block */
 
-        /* --- backstage: ONE un-emphasized substrate panel per item (provenance caption + a <dl> of raw fields) --- */
+        /* --- backstage: WATCH-ONLY metadata strip. Every field here is system-derived -- the user does
+           NOT configure these, only reads them. So it stays small, gray, and compact: a single wrapping
+           run of "key value · key value", never a tall table. --- */
         .pipeline-substrate { display: none; }
         body.substrate .pipeline-substrate {
             display: block;
-            margin: 0.2rem 0 0.35rem 1rem;
-            padding: 0.35rem 0.55rem;
-            border-inline-start: 2px solid #ddd;        /* neutral -- NOT the track color; backstage emphasizes nothing */
-            background: rgba(127, 127, 127, 0.04);
+            margin: 0.2rem 0 0.4rem 1rem;
+            padding: 0.3rem 0.5rem;
+            border-inline-start: 2px solid #e2e2e2;     /* neutral -- NOT the track color; metadata emphasizes nothing */
+            background: rgba(127, 127, 127, 0.035);
         }
         body.substrate .pipeline-substrate__prov {
-            display: block; color: #999; font-style: italic;
-            font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.62rem; margin-bottom: 0.25rem;
+            display: block; color: #aaa; font-style: italic;
+            font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.6rem; margin-bottom: 0.2rem;
         }
+        /* inline flow: dt/dd render as text so each pair stays together and the whole block wraps to
+           ~2 lines of gray metadata instead of 10 stacked rows. */
         body.substrate .pipeline-fields {
-            display: grid;
-            grid-template-columns: auto 1fr;
-            gap: 0.05rem 0.6rem;
             margin: 0;
             font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-            font-size: 0.62rem;
+            font-size: 0.6rem;
+            line-height: 1.6;
+            color: #999;
         }
-        body.substrate .pipeline-fields dt { color: #888; text-align: right; }
-        body.substrate .pipeline-fields dd { margin: 0; color: #222; overflow-wrap: anywhere; }
+        body.substrate .pipeline-fields dt { display: inline; color: #bbb; }
+        body.substrate .pipeline-fields dd { display: inline; margin: 0 0 0 0.25rem; color: #888; overflow-wrap: anywhere; }
+        body.substrate .pipeline-fields dd:not(:last-of-type)::after {
+            content: "·"; margin-inline-start: 0.5rem; color: #dcdcdc;
+        }
 
         /* white header band in the unstyled view (dark theme is off) */
         body.substrate .pipeline-heartbeat { background: #fff; border-bottom-color: #ddd; color: #222; }
@@ -156,6 +162,25 @@
             margin-bottom: 0.25rem;
             font-weight: 600;
         }
+        /* The CONFIGURE zone: notes are the one part of a backstage item the user actually edits.
+           Box it so it reads as "act here", distinct from the gray watch-only metadata above it. */
+        body.substrate .pipeline-track__notes,
+        body.substrate .pipeline-routine__notes {
+            margin: 0.35rem 0 0.2rem 1rem;
+            padding: 0.4rem 0.55rem 0.5rem;
+            border: 1px solid #e0e0e0;
+            border-radius: 5px;
+            background: #fff;
+        }
+        body.substrate .pipeline-notes__list { margin: 0; padding: 0; list-style: none; }
+        body.substrate .pipeline-notes__item { margin: 0.1rem 0; }
+        body.substrate .pipeline-notes__body { color: #1a1a1a; }          /* the editable thing: clear + dark */
+        body.substrate .pipeline-notes__author-tag { color: #aaa; }        /* watch-only: who wrote it */
+        body.substrate .pipeline-notes__form { margin-top: 0.35rem; display: flex; align-items: center; gap: 0.35rem; }
+        body.substrate .pipeline-notes__input {
+            flex: 1 1 auto; font: inherit; font-size: 0.85rem;
+            padding: 0.3rem 0.45rem; border: 1px solid #ccc; border-radius: 4px;
+        }
         /* The token card + capillary stack (backstage only). The entry's magnet, and the derived
            metadata one layer deep off each seed; tap [lock] to salt a capillary. */
         .pipeline-token { display: none; }
@@ -175,24 +200,25 @@
         body.substrate .pipeline-caps {
             display: block;
             list-style: none;
-            margin: 0.15rem 0 0.25rem 1.6rem;
-            padding: 0;
+            margin: 0.2rem 0 0.1rem 0.9rem;
+            padding-inline-start: 0.5rem;
+            border-inline-start: 1px solid #eee;   /* a hairline, not a deep indent -- these hang off their note */
             font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-            font-size: 0.62rem;
+            font-size: 0.6rem;
         }
         .pipeline-cap {
             display: flex;
             align-items: baseline;
             gap: 0.4rem;
             padding: 0.06rem 0;
-            opacity: 0.85;
+            opacity: 0.9;
         }
-        .pipeline-cap::before { content: "\25CB"; color: #888; }   /* open circle = unlocked/decaying */
+        .pipeline-cap::before { content: "\25CB"; color: #bbb; }   /* open circle = unlocked/decaying */
         .pipeline-cap.is-locked::before { content: "\1F512"; }      /* padlock = salted/yours */
         .pipeline-cap.is-locked { opacity: 1; }
-        .pipeline-cap__facet { color: var(--text-primary, #222); }
+        .pipeline-cap__facet { color: #333; }                       /* the editable facet: the configurable part */
         .pipeline-cap__wire { color: var(--track-color, #4a90d9); font-weight: 600; }
-        .pipeline-cap__meta { color: #888; font-style: italic; }
+        .pipeline-cap__meta { color: #b2b2b2; font-style: italic; font-size: 0.92em; }   /* watch-only: ttl/regen */
         .pipeline-cap__lock {
             margin-inline-start: auto;
             font: inherit;
