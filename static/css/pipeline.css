@@ -1142,7 +1142,7 @@
     .pipeline-track__sparkline-slot,
     .pipeline-track__header-row,
     .pipeline-track__sparkline-header { display: none; }
-    .pipeline-track .pipeline-track__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm, 0.5rem); min-height: 2.75rem; }
+    .pipeline-track .pipeline-track__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem var(--space-sm, 0.5rem); min-height: 2.75rem; }   /* row-gap > col-gap: a touch more air above the wrapped slider */
     .pipeline-layout__main .pipeline-tracks { gap: 2rem; }   /* generous air between the stacked (2-line) track rows */
     .pipeline-track__name { flex: 1 1 8rem; min-width: 0; order: 0; }
     .pipeline-track__row .pipeline-row__actions { order: 1; margin-inline-start: auto; }
