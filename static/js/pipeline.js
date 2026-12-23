@@ -828,10 +828,10 @@
     // fence: per answer, if it names a track the note doesn't name, it's blanked (never invents content).
     // Contract: window.CUE_MODELPASS(prompt, temp) -> Promise<string>, one answer per line, in field order.
     function buildFormPrompt(note) {
-        // STEERING: the user's backstage headline (CUE_HEADLINE) rides in front so fills stay on the same
-        // page as what they're doing right now. Empty -> nothing added.
+        // STEERING (light touch): the backstage headline (CUE_HEADLINE) rides in front as ONE short context
+        // line -- no directive, so a dumber model can lean on it or ignore it without getting confused by it.
         var focus = (window.CUE_HEADLINE || '').trim();
-        var lead = focus ? ('The user is currently focused on: "' + focus + '". Keep that context in mind.\n\n') : '';
+        var lead = focus ? ('My current focus: ' + focus + '.\n\n') : '';
         // Mid models ECHO a fill-in template ("Fields:\n1...\nValues:") instead of filling it -- the
         // reply comes back as the schema, not values. So we DON'T hand it a template: crisp instruction,
         // then ONE worked example of the exact output (values only, one per line, in order), then the
