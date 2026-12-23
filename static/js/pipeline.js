@@ -979,21 +979,7 @@
             slider.title = 'update rate / generative temperature -- slide down for fewer updates (cooler)';
             slider.setAttribute('aria-label', 'heartbeat rate / generative temperature');
             slider.addEventListener('input', function () { setTemp(Number(slider.value)); });
-            // BACKSTAGE STEERING HEADLINE: an editable "what I'm doing right now". Hidden onstage; in
-            // backstage it replaces the heartbeat status as a larger box. Its text is CUE_HEADLINE, which
-            // rides in front of every fill (buildFormPrompt) -- so the user and the model stay on one page.
-            var headline = document.createElement('input');
-            headline.type = 'text';
-            headline.className = 'pph-headline';
-            headline.placeholder = 'what are you working on right now?';
-            headline.setAttribute('aria-label', 'current focus -- steers the model');
-            try { headline.value = localStorage.getItem('pipeline-headline') || ''; } catch (e) {}
-            window.CUE_HEADLINE = headline.value;
-            headline.addEventListener('input', function () {
-                window.CUE_HEADLINE = headline.value;
-                try { localStorage.setItem('pipeline-headline', headline.value); } catch (e) {}
-            });
-            left.appendChild(headline); left.appendChild(status); left.appendChild(slider);
+            left.appendChild(status); left.appendChild(slider);
             // RIGHT -- gated cluster: pill + push get adopted here
             var right = document.createElement('div'); right.className = 'pph-right';
             el.appendChild(left); el.appendChild(right);
