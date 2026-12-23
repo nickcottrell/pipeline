@@ -1140,6 +1140,12 @@
 .pipeline-routine .pipeline-routine__row {
     grid-template-columns: auto minmax(0, 1fr) 16rem 4.5rem;
 }
+/* same row height on both + the action cluster right-aligned, so the pencil/trash share the exact right edge */
+.pipeline-track__row,
+.pipeline-routine__row { min-height: 2.5rem; }
+.pipeline-row__actions {
+    display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-xs, 0.25rem);
+}
 
 /* ONE breakpoint: full desktop layout above, full mobile below -- no middle state. Container-query on the
    content box (.pipeline-layout__main), so it keys off the actual content width, not the window. */
