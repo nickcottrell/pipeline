@@ -153,4 +153,16 @@
   $('cp-unpair').addEventListener('click', unpair);
   ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
   renderPill();
+
+  // Launcher support (mirrors cue-vault): a ?node=<host> or ?pair param pops the dialog on load,
+  // but ONLY when this window isn't already paired. The node host prefills the Server field; a
+  // paired window just loads -- the origin-bound token already holds, no need to re-enter a code.
+  try {
+    var qs = new URLSearchParams(location.search);
+    var qnode = qs.get('node');
+    if ((qnode || qs.has('pair')) && !token()) {
+      open();
+      if (qnode) $('cp-server').value = qnode.replace(/^https?:\/\//, '');
+    }
+  } catch (e) {}
 })();
