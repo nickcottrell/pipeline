@@ -36,6 +36,15 @@
         justify-content: center;
         width: fit-content;
     }
+    /* backstage: the raw page runs long, so keep the toggle FLOATING but centered (reachable, not buried) */
+    body.substrate .pipeline-style-dock {
+        position: fixed !important;
+        left: 50% !important;
+        right: auto !important;
+        bottom: 1rem !important;
+        transform: translateX(-50%);
+        margin: 0;
+    }
 }
 
 .pipeline-layout__main {
