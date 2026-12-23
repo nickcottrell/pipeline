@@ -9,7 +9,7 @@
          revalidated). Keep in step with index.html; bump on every deploy.
          Read it in the console with  MAESTRO_JS.version -->
     <script>
-      window.MAESTRO_JS = { version: "v0.6.66", built: "2026-12-22", view: "pipeline" };
+      window.MAESTRO_JS = { version: "v0.6.67", built: "2026-12-22", view: "pipeline" };
       console.log(
         "%c maestro-js " + window.MAESTRO_JS.version +
         " %c pipeline · " + window.MAESTRO_JS.built + " ",
@@ -232,6 +232,27 @@
         #pipeline-heartbeat #cuepair-pill.paired { color: var(--success, #157a52); background: var(--success-tint, rgba(21, 122, 82, 0.12)); border-color: var(--success, #9adcbd); }
         #pipeline-heartbeat #cuepair-pill.unpaired { color: var(--primary, #2f55a8); background: var(--primary-tint, rgba(47, 85, 168, 0.10)); border-color: var(--primary, #aec4ee); }
         #pipeline-heartbeat .pipeline-today__push { margin: 0; flex: 0 0 auto; align-self: center; }
+        /* BACKSTAGE STEERING HEADLINE: the backstage status box is an editable "what I'm doing now" that
+           steers the model (its text = CUE_HEADLINE -> the fill prompt). Hidden onstage; in backstage it
+           replaces the heartbeat status as a larger, editable box. */
+        .pph-headline { display: none; }
+        body.substrate .pipeline-heartbeat .pph-status { display: none; }
+        body.substrate .pipeline-heartbeat .pph-headline {
+            display: block;
+            flex: 1 1 auto;
+            min-width: 6rem;
+            background: transparent;
+            border: 0;
+            border-bottom: 1px dashed var(--border-light, rgba(255, 255, 255, 0.18));
+            color: var(--text-primary, #e7e9ee);
+            font-family: inherit;
+            font-size: var(--font-size-md, 1rem);
+            font-weight: var(--font-weight-medium, 600);
+            padding: 0.25rem 0;
+            outline: none;
+        }
+        body.substrate .pipeline-heartbeat .pph-headline::placeholder { color: var(--text-tertiary, #6b7280); font-weight: 400; }
+        body.substrate .pipeline-heartbeat .pph-headline:focus { border-bottom-color: var(--primary, #b85d00); }
         /* header at --narrow (phone, 34rem -- the board's existing breakpoint): tighten, shrink the dial,
            drop the quiet sub-line */
         @media (max-width: 34rem) {

@@ -828,11 +828,15 @@
     // fence: per answer, if it names a track the note doesn't name, it's blanked (never invents content).
     // Contract: window.CUE_MODELPASS(prompt, temp) -> Promise<string>, one answer per line, in field order.
     function buildFormPrompt(note) {
+        // STEERING: the user's backstage headline (CUE_HEADLINE) rides in front so fills stay on the same
+        // page as what they're doing right now. Empty -> nothing added.
+        var focus = (window.CUE_HEADLINE || '').trim();
+        var lead = focus ? ('The user is currently focused on: "' + focus + '". Keep that context in mind.\n\n') : '';
         // Mid models ECHO a fill-in template ("Fields:\n1...\nValues:") instead of filling it -- the
         // reply comes back as the schema, not values. So we DON'T hand it a template: crisp instruction,
         // then ONE worked example of the exact output (values only, one per line, in order), then the
         // note. The example is what stops the echo -- the model copies the shape it just saw.
-        return 'Label this work note so a search can find it later. Reply with EXACTLY three lines -- one '
+        return lead + 'Label this work note so a search can find it later. Reply with EXACTLY three lines -- one '
             + 'value per line, in this order, nothing else (no labels, no numbers, no blank lines):\n'
             + 'line 1 = the gist (the essence, a few words)\n'
             + 'line 2 = tags (3-5 search terms, comma-separated; add obvious related terms the note does not state)\n'
@@ -975,7 +979,21 @@
             slider.title = 'update rate / generative temperature -- slide down for fewer updates (cooler)';
             slider.setAttribute('aria-label', 'heartbeat rate / generative temperature');
             slider.addEventListener('input', function () { setTemp(Number(slider.value)); });
-            left.appendChild(status); left.appendChild(slider);
+            // BACKSTAGE STEERING HEADLINE: an editable "what I'm doing right now". Hidden onstage; in
+            // backstage it replaces the heartbeat status as a larger box. Its text is CUE_HEADLINE, which
+            // rides in front of every fill (buildFormPrompt) -- so the user and the model stay on one page.
+            var headline = document.createElement('input');
+            headline.type = 'text';
+            headline.className = 'pph-headline';
+            headline.placeholder = 'what are you working on right now?';
+            headline.setAttribute('aria-label', 'current focus -- steers the model');
+            try { headline.value = localStorage.getItem('pipeline-headline') || ''; } catch (e) {}
+            window.CUE_HEADLINE = headline.value;
+            headline.addEventListener('input', function () {
+                window.CUE_HEADLINE = headline.value;
+                try { localStorage.setItem('pipeline-headline', headline.value); } catch (e) {}
+            });
+            left.appendChild(headline); left.appendChild(status); left.appendChild(slider);
             // RIGHT -- gated cluster: pill + push get adopted here
             var right = document.createElement('div'); right.className = 'pph-right';
             el.appendChild(left); el.appendChild(right);
