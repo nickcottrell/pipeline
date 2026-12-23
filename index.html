@@ -9,7 +9,7 @@
          revalidated). Keep in step with index.html; bump on every deploy.
          Read it in the console with  MAESTRO_JS.version -->
     <script>
-      window.MAESTRO_JS = { version: "v0.6.92", built: "2026-12-23", view: "pipeline" };
+      window.MAESTRO_JS = { version: "v0.6.93", built: "2026-12-23", view: "pipeline" };
       console.log(
         "%c maestro-js " + window.MAESTRO_JS.version +
         " %c pipeline · " + window.MAESTRO_JS.built + " ",
@@ -767,7 +767,8 @@
         <!-- V-Pool: metadata under the board -- a flat LIST OF FACTS from the live pool (event dates,
              upcoming schedule items, what's known/floating in context). Reads like facts; the queryable
              substrate. Hidden until paired: it's YOUR data, only when the card's in and the loop's closed. -->
-        <!-- active context / vpool datastream -- REMOVED FOR NOW (rotateVpool no-ops when [data-vpool] is absent)
+        <!-- active context / vpool datastream -- the token-pool reader: a heat-weighted sample of the live
+             pool, rotating. rotateVpool() unhides this and fills it; empty-state shown until a push lands. -->
         <section class="pipeline-vpool mb-md" aria-label="active context, the live datastream" data-vpool hidden>
             <div class="pipeline-vpool__header">
                 <span class="pipeline-horizon__label">active context</span>
@@ -778,7 +779,6 @@
                 Nothing in the pool yet, drop a gem or push a board to fill it.
             </p>
         </section>
-        -->
 
     </main>
 
