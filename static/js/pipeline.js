@@ -2668,7 +2668,7 @@
     // changes (banked tokens decay by take age, live fills are freshest); the DISPLAY rotates on its own ~1.5s
     // timer, re-sampling the source heat-weighted so hot words anchor and the warm ones constantly drift in
     // and out. A dumb deterministic category FILTER (the dropdown) narrows the source. Keyed-diff = words fade.
-    var _poolWords = [], _vpoolFilter = 'all';
+    var _poolWords = [];
     function _tokenCat(t) {
         if (t.kind === 'track') return 'tracks';
         if (t.kind === 'move' || t.kind === 'change') return 'changes';
@@ -2703,28 +2703,6 @@
         var items = pool.map(function (w) { return { w: w, key: Math.pow(Math.random() || 1e-9, 1 / (1 + (w.heat || 0) / 25)) }; });
         items.sort(function (a, b) { return b.key - a.key; });
         return items.slice(0, k).map(function (x) { return x.w; });
-    }
-    function _ensureVpoolFilter(sec) {
-        var sel = sec.querySelector('[data-vpool-filter]');
-        if (!sel) {
-            sel = document.createElement('select');
-            sel.className = 'pipeline-vpool__filter';
-            sel.setAttribute('data-vpool-filter', '');
-            sel.style.cssText = 'font:inherit;font-size:0.7rem;margin-left:0.5rem;padding:0 0.25rem;';
-            sel.addEventListener('change', function () { _vpoolFilter = sel.value; rotateVpool(); });
-            var host = sec.querySelector('[data-vpool-status]');
-            if (host && host.parentNode) host.parentNode.insertBefore(sel, host.nextSibling); else sec.insertBefore(sel, sec.firstChild);
-        }
-        var cats = {}; _poolWords.forEach(function (w) { cats[w.cat] = (cats[w.cat] || 0) + 1; });
-        var order = ['tracks', 'gist', 'tags', 'matters', 'entities', 'dates', 'links', 'moves', 'other'];
-        var opts = ['all'].concat(order.filter(function (c) { return cats[c]; }));
-        var sig = opts.join(',');
-        if (sel.getAttribute('data-opts') === sig) return;                 // unchanged -> keep the current selection
-        sel.setAttribute('data-opts', sig);
-        if (opts.indexOf(_vpoolFilter) < 0) _vpoolFilter = 'all';
-        sel.innerHTML = '';
-        opts.forEach(function (c) { var o = document.createElement('option'); o.value = c; o.textContent = c + (c === 'all' ? '' : ' (' + cats[c] + ')'); sel.appendChild(o); });
-        sel.value = _vpoolFilter;
     }
     var VPOOL_ROWS = 20;   // 2 columns x 10 rows -> a basic datastream grid
     function _vpOp(heat) { var h = Math.max(0, Math.min(100, heat || 0)); return (0.4 + h / 100 * 0.5).toFixed(2); }
@@ -2768,8 +2746,7 @@
         sec.hidden = false;
         var list = sec.querySelector('[data-vpool-list]'); if (!list) return;
         var status = sec.querySelector('[data-vpool-status]'), empty = sec.querySelector('[data-vpool-empty]');
-        _ensureVpoolFilter(sec);
-        var pool = _vpoolFilter === 'all' ? _poolWords : _poolWords.filter(function (w) { return w.cat === _vpoolFilter; });
+        var pool = _poolWords;   // no filter -- the pool renders whole (the category dropdown was removed)
         if (status) status.textContent = 'live · ' + pool.length + ' · ' + _takeBank.length + ' takes';
         if (empty) empty.hidden = pool.length > 0;
         _renderCloud(list, _sampleByHeat(pool, 24));                       // a fresh heat-weighted sample -> the rotation
