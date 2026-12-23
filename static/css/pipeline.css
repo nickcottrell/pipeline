@@ -1386,6 +1386,7 @@ body.substrate .pipeline-routine__name {
 }
 
 .pipeline-takeover__panel {
+    /* no card -- the content floats directly on the blurred surface */
     width: 100%;
     max-width: 28rem;
     display: flex;
@@ -1393,10 +1394,9 @@ body.substrate .pipeline-routine__name {
     align-items: center;
     text-align: center;
     gap: var(--space-sm, 0.75rem);
-    padding: var(--space-xl, 2rem) var(--space-lg, 1.5rem);
-    background: var(--surface, #1a1a1a);
-    border-radius: var(--radius-md, 0.5rem);
-    box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.45);
+    background: transparent;
+    box-shadow: none;
+    border: 0;
 }
 
 .pipeline-takeover__glyph {
