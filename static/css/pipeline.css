@@ -1115,6 +1115,13 @@
     .pipeline-routine__actions { flex: 0 0 auto; order: 2; }
     .pipeline-routine.is-expanded .pipeline-routine__dots { display: grid; flex: 1 1 100%; order: 3; }
     .pipeline-routine.is-expanded .pipeline-routine__chip { opacity: 0.55; }
+    /* routine dots sized to the mobile slider knob (~1.6rem) for touch -- the chip's today-dot and the
+       expanded week both read big. The button is a little larger as the tap target. */
+    .pipeline-routine__dot { width: 1.9rem; height: 1.9rem; }
+    .pipeline-routine__dot-inner { width: 1.6rem; height: 1.6rem; }
+    /* a min-height floor so rows (and the taller touch controls) aren't crowded */
+    .pipeline-track__row,
+    .pipeline-routine__row { min-height: 2.75rem; }
 }
 
 @container board (max-width: 32rem) {
