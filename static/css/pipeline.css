@@ -1147,6 +1147,11 @@
     .pipeline-track__slider {
         flex: 1 1 100%;
     }
+    /* narrowest: drop the identity/drag dot next to the title -- hand the name that space */
+    .pipeline-track__row > .pipeline-track__dot,
+    .pipeline-routine__row > .pipeline-routine__color-dot {
+        display: none;
+    }
     .pipeline-plan__grid {
         grid-template-columns: 1fr;   /* the three plan buttons stack */
     }
