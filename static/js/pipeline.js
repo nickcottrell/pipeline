@@ -347,7 +347,7 @@
         var row = document.createElement('div');
         row.className = 'pipeline-track__row';
         row.innerHTML = ''
-            + '<span class="pipeline-track__dot pipeline-track__drag-handle" title="Drag to reorder" aria-hidden="true"></span>'
+            + '<span class="pipeline-track__dot pipeline-track__drag-handle" title="Drag to reorder" draggable="true" aria-hidden="true"></span>'
             + '<span class="pipeline-track__name"><span data-track-name-display></span>'
             +   '<button type="button" class="pipeline-rename-btn" data-track-rename title="Rename">&#x270F;&#xFE0F;</button></span>'
             + '<span class="semantic-only text-tertiary font-sm" data-track-semantic></span>'
@@ -356,6 +356,10 @@
             +   '<input class="slider__input pipeline-track__input" type="range" min="0" max="100" step="5">'
             + '</label>'
             + '<span class="pipeline-row__actions">'
+            +   '<span class="pipeline-reorder" aria-hidden="false">'
+            +     '<button type="button" class="pipeline-reorder__btn" data-reorder-up title="Move up">&#x25B2;</button>'
+            +     '<button type="button" class="pipeline-reorder__btn" data-reorder-down title="Move down">&#x25BC;</button>'
+            +   '</span>'
             +   '<span class="pipeline-track__notes-count text-tertiary font-sm" data-notes-count>'
             +     '<span aria-hidden="true">&#x1F4DD;</span> 0'
             +   '</span>'
@@ -1189,10 +1193,14 @@
         row.className = 'pipeline-routine__row';
 
         row.innerHTML = ''
-            + '<span class="pipeline-routine__color-dot pipeline-routine__drag-handle" title="Drag to reorder" aria-hidden="true"></span>'
+            + '<span class="pipeline-routine__color-dot pipeline-routine__drag-handle" title="Drag to reorder" draggable="true" aria-hidden="true"></span>'
             + '<span class="pipeline-routine__name"></span>'
             + '<div class="pipeline-routine__dots" data-routine-dots></div>'
             + '<div class="pipeline-routine__actions">'
+            +   '<span class="pipeline-reorder" aria-hidden="false">'
+            +     '<button type="button" class="pipeline-reorder__btn" data-reorder-up title="Move up">&#x25B2;</button>'
+            +     '<button type="button" class="pipeline-reorder__btn" data-reorder-down title="Move down">&#x25BC;</button>'
+            +   '</span>'
             +   '<span class="pipeline-routine__notes-count text-tertiary font-sm" data-notes-count>'
             +     '<span aria-hidden="true">&#x1F4DD;</span> ' + ((r.notes && r.notes.length) || 0)
             +   '</span>'
@@ -2211,6 +2219,38 @@
         }
     }
 
+    // Backstage reorder: explicit up/down arrows (dragging a dot is onstage; backstage wants buttons).
+    // Delegated on the body so re-rendered rows stay wired. Moves the row past its nearest real
+    // sibling item, then persists DOM order through the same path as drag-drop.
+    function _adjacentItem(li, dir, cfg) {
+        var n = dir === 'up' ? li.previousElementSibling : li.nextElementSibling;
+        while (n && (!n.matches(cfg.itemSelector) || !n.getAttribute(cfg.idAttribute))) {
+            n = dir === 'up' ? n.previousElementSibling : n.nextElementSibling;
+        }
+        return n;
+    }
+    function wireBackstageReorder() {
+        document.body.addEventListener('click', function (ev) {
+            var up = ev.target.closest('[data-reorder-up]');
+            var down = ev.target.closest('[data-reorder-down]');
+            if (!up && !down) return;
+            ev.preventDefault();
+            var list = (up || down).closest('[data-reorderable]');
+            if (!list) return;
+            var kind = list.getAttribute('data-reorderable');
+            if (kind === 'true') kind = 'tracks';
+            var cfg = REORDER_CONFIGS[kind];
+            if (!cfg) return;
+            var li = (up || down).closest(cfg.itemSelector);
+            if (!li) return;
+            var target = _adjacentItem(li, up ? 'up' : 'down', cfg);
+            if (!target) return;                                  // already at the edge
+            if (up) list.insertBefore(li, target);                // li jumps above target
+            else list.insertBefore(target, li);                   // target jumps above li -> li moves down
+            persistOrder(list, cfg);
+        });
+    }
+
     function wireListReorder(list, cfg) {
         var dragged = null;
         list.addEventListener('dragstart', function (e) {
@@ -2980,6 +3020,7 @@
         wireLineAddNote();
         // wirePlanButtons / wireQueryStrip removed -- the canned op cards + query builder were ditched.
         wireReorder();
+        wireBackstageReorder();
         wireRoutineDots();
         wireRoutineSelects();
         wireCreateTrackForm();

@@ -9,7 +9,7 @@
          revalidated). Keep in step with index.html; bump on every deploy.
          Read it in the console with  MAESTRO_JS.version -->
     <script>
-      window.MAESTRO_JS = { version: "v0.6.94", built: "2026-12-23", view: "pipeline" };
+      window.MAESTRO_JS = { version: "v0.6.95", built: "2026-12-23", view: "pipeline" };
       console.log(
         "%c maestro-js " + window.MAESTRO_JS.version +
         " %c pipeline · " + window.MAESTRO_JS.built + " ",
@@ -181,6 +181,14 @@
             flex: 1 1 auto; font: inherit; font-size: 0.85rem;
             padding: 0.3rem 0.45rem; border: 1px solid #ccc; border-radius: 4px;
         }
+        /* Reorder arrows: onstage reorders by dragging the dot handle; backstage gets explicit up/down. */
+        .pipeline-reorder { display: none; }
+        body.substrate .pipeline-reorder { display: inline-flex; flex-direction: column; gap: 1px; margin-inline-end: 0.35rem; vertical-align: middle; }
+        .pipeline-reorder__btn {
+            appearance: none; background: transparent; border: 1px solid #ddd; border-radius: 3px;
+            cursor: pointer; color: #666; font-size: 0.55rem; line-height: 1; padding: 0.08rem 0.28rem;
+        }
+        .pipeline-reorder__btn:hover { color: #111; border-color: #999; }
         /* The token card + capillary stack (backstage only). The entry's magnet, and the derived
            metadata one layer deep off each seed; tap [lock] to salt a capillary. */
         .pipeline-token { display: none; }
@@ -804,7 +812,7 @@
     <script src="./static/js/takes.js?v=v0.6.9" defer></script>
     <!-- Re-anchors the synthetic week to today; defer keeps it before pipeline.js. -->
     <script src="./static/js/substrate-date.js?v=v0.6.9" defer></script>
-    <script src="./static/js/pipeline.js?v=v0.6.94" defer></script>
+    <script src="./static/js/pipeline.js?v=v0.6.95" defer></script>
     <!-- Hover/press/slider sound FX for the whole surface (dumb WebAudio, no deps). -->
     <script src="./static/js/pipeline-sound.js?v=v0.6.23" defer></script>
     <!-- This surface's app identity: the node records it on the cap, the terminal lights the matching connector. -->
