@@ -1018,12 +1018,14 @@
         var time = el.querySelector('.pph-status__time');
         var sub = el.querySelector('.pph-status__sub');
         if (!_live()) {                                        // inert until paired -- no live pulse without the runtime
-            if (time) time.textContent = 'heartbeat on pair';
+            // unpaired: "heartbeat on pair" wide; collapses to "HB" at the narrowest (no number to show)
+            if (time) time.innerHTML = '<span class="pph-status__full">heartbeat on pair</span><span class="pph-status__short">HB</span>';
             if (sub) sub.textContent = 'pair your node to start the pulse';
             return;
         }
         var remain = Math.max(0, Math.ceil((_nextAt - Date.now()) / 1000));
-        if (time) time.textContent = 'next in ' + remain + 's';
+        // paired: "next in Ns" wide; the "next in " prefix drops at the narrowest -> just "Ns"
+        if (time) time.innerHTML = '<span class="pph-status__full">next in </span>' + remain + 's';
         if (sub) sub.textContent = 'regen #' + _beat + ' · every ' + Math.round(HEARTBEAT_MS / 1000) + 's · live'
             + (tag && tag !== 'regen' ? ' · ' + tag : '');
     }
