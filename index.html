@@ -9,7 +9,7 @@
          revalidated). Keep in step with index.html; bump on every deploy.
          Read it in the console with  MAESTRO_JS.version -->
     <script>
-      window.MAESTRO_JS = { version: "v0.6.79", built: "2026-12-22", view: "pipeline" };
+      window.MAESTRO_JS = { version: "v0.6.80", built: "2026-12-22", view: "pipeline" };
       console.log(
         "%c maestro-js " + window.MAESTRO_JS.version +
         " %c pipeline · " + window.MAESTRO_JS.built + " ",
@@ -32,7 +32,7 @@
     <script src="./static/js/spectra-theme-loader.js?v=v0.6.9"></script>
 
     <!-- Pipeline layout-only CSS: positioning + substrate-hide rules. -->
-    <link id="pipelineStyle" rel="stylesheet" href="./static/css/pipeline.css?v=v0.6.79">
+    <link id="pipelineStyle" rel="stylesheet" href="./static/css/pipeline.css?v=v0.6.80">
 
     <!-- Substrate mode CSS, lifted verbatim from the live layout.html so
          the substrate-toggle on the dock keeps working in the demo. -->
@@ -272,6 +272,8 @@
         /* match the Push .btn box exactly (same padding + font-size) so pill and Push read as one size */
         #pipeline-heartbeat #cuepair-pill {
             position: static; top: auto; right: auto; z-index: auto;
+            display: inline-flex; align-items: center; justify-content: center; gap: 0.3em;
+            white-space: nowrap; text-align: center;
             font: var(--font-weight-medium, 600) var(--font-size-sm, 0.875rem)/1.2 var(--font-sans, ui-sans-serif, system-ui, sans-serif);
             padding: var(--space-sm, 0.5rem) var(--space-lg, 1.25rem);
             border-radius: var(--radius-full, 999px); border: 1px solid;
