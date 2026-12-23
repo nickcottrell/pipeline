@@ -1103,12 +1103,14 @@
     .pipeline-track__sparkline-slot,
     .pipeline-track__header-row,
     .pipeline-track__sparkline-header { display: none; }
-    .pipeline-track__row { grid-template-columns: auto minmax(5rem, 1fr) 7rem auto; }
+    /* NB: double-class selectors (.pipeline-track .pipeline-track__row) to out-specify the duplicate base
+       grids in index.html's inline <style>, which loads after pipeline.css and would otherwise win. */
+    .pipeline-track .pipeline-track__row { grid-template-columns: auto minmax(5rem, 1fr) 7rem auto; }
     /* routines: collapse to the chip. flex so the name grows and pushes chip + actions to the right. */
     .pipeline-routine--header { display: none; }
-    .pipeline-routine__row { display: flex; align-items: center; gap: var(--space-sm, 0.5rem); }
+    .pipeline-routine .pipeline-routine__row { display: flex; align-items: center; gap: var(--space-sm, 0.5rem); }
     .pipeline-routine__name { flex: 1 1 auto; min-width: 5rem; }
-    .pipeline-routine__dots { display: none; }
+    .pipeline-routine .pipeline-routine__dots { display: none; }
     .pipeline-routine__chip { display: inline-flex; flex: 0 0 auto; order: 1; }
     .pipeline-routine__actions { flex: 0 0 auto; order: 2; }
     .pipeline-routine.is-expanded .pipeline-routine__dots { display: grid; flex: 1 1 100%; order: 3; }
@@ -1131,8 +1133,8 @@
         align-self: auto;
     }
     /* tracks STACK: the dial drops to its own full-width line under the name (routines already collapsed
-       to the chip at 52rem). */
-    .pipeline-track__row {
+       to the chip at 46rem). Double-class to out-specify the inline base grid. */
+    .pipeline-track .pipeline-track__row {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
