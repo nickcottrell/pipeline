@@ -9,7 +9,7 @@
          revalidated). Keep in step with index.html; bump on every deploy.
          Read it in the console with  MAESTRO_JS.version -->
     <script>
-      window.MAESTRO_JS = { version: "v0.6.60", built: "2026-12-22", view: "pipeline" };
+      window.MAESTRO_JS = { version: "v0.6.61", built: "2026-12-22", view: "pipeline" };
       console.log(
         "%c maestro-js " + window.MAESTRO_JS.version +
         " %c pipeline · " + window.MAESTRO_JS.built + " ",
@@ -180,19 +180,19 @@
            Always visible; flashes on each regen. Unlocked caps pulse in step (.is-fresh); locked stay still. */
         /* Breakpoints (media queries can't read CSS vars, so these literals are the source of truth,
            referenced by name in comments): --jumbled 820px (tablet/portrait crowds), --narrow 520px (phone). */
-        body { padding-top: 48px; }
+        body { padding-top: 68px; }   /* clears the fixed band (min-height 68 incl. its 1rem top/bottom padding) */
         /* The header band: heartbeat STATUS + dial (left, first-class) · pair + push (right, gated on pair).
            Haberdash + Spectra tokens (var with fallback -> safe if a token is absent). */
         .pipeline-heartbeat {
             position: fixed;
             top: 0; left: 0; right: 0;
             z-index: 60;
-            min-height: 48px;
+            min-height: 68px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: var(--space-md, 0.75rem);
-            padding: 0 var(--space-md, 0.75rem);
+            padding: 1rem var(--space-md, 0.75rem);
             pointer-events: none;
             box-sizing: border-box;
             color: var(--text-primary, #e7e9ee);
@@ -222,10 +222,11 @@
         /* RIGHT -- gated cluster: the pair pill + Push (Push hides off-pair via updatePushVisibility) */
         .pph-right { display: flex; align-items: center; gap: var(--space-sm, 0.5rem); pointer-events: auto; }
         /* relocate + re-theme the portable cue-pair pill in place (higher specificity beats cue-pair.js's own rules) */
+        /* match the Push .btn box exactly (same padding + font-size) so pill and Push read as one size */
         #pipeline-heartbeat #cuepair-pill {
             position: static; top: auto; right: auto; z-index: auto;
-            font: var(--font-weight-medium, 600) var(--font-size-xs, 13px)/1 var(--font-sans, ui-sans-serif, system-ui, sans-serif);
-            padding: var(--space-xs, 0.4rem) var(--space-sm, 0.7rem);
+            font: var(--font-weight-medium, 600) var(--font-size-sm, 0.875rem)/1.2 var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+            padding: var(--space-sm, 0.5rem) var(--space-lg, 1.25rem);
             border-radius: var(--radius-full, 999px); border: 1px solid;
         }
         #pipeline-heartbeat #cuepair-pill.paired { color: var(--success, #157a52); background: var(--success-tint, rgba(21, 122, 82, 0.12)); border-color: var(--success, #9adcbd); }
@@ -234,7 +235,7 @@
         /* header at --narrow (phone, 34rem -- the board's existing breakpoint): tighten, shrink the dial,
            drop the quiet sub-line */
         @media (max-width: 34rem) {
-            .pipeline-heartbeat { gap: var(--space-sm, 0.5rem); padding: 0 var(--space-sm, 0.5rem); }
+            .pipeline-heartbeat { gap: var(--space-sm, 0.5rem); padding: 1rem var(--space-sm, 0.5rem); }
             .pipeline-heartbeat__slider { width: 72px; }
             .pph-status__sub { display: none; }
         }
