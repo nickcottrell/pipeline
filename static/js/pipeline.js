@@ -363,8 +363,7 @@
             + '</span>';
 
         row.querySelector('[data-track-name-display]').textContent = track.name;
-        row.querySelector('[data-track-semantic]').textContent =
-            '— tag: ' + track.tag + ', hex: ' + track.hex + ', cycle: ' + track.completion + '%';
+        // raw identity moves OUT of the row into a semantic <dl> appended to the panel below (see li build)
 
         var input = row.querySelector('.pipeline-track__input');
         input.value = track.completion;
@@ -384,6 +383,9 @@
 
         li.appendChild(row);
 
+        var tfields = renderFields([['tag', track.tag], ['hex', track.hex], ['cycle', track.completion + '%']]);
+        tfields.classList.add('semantic-only');                 // raw identity, backstage-only
+        li.appendChild(tfields);
         li.appendChild(renderTokenCard(trackToken(track), 'substrate.json · projects'));
 
         // Notes panel (data-node-type=project, data-node-id=<tag>).
@@ -482,23 +484,40 @@
     // The entry's `track` token -- the magnet -- shown in backstage: the fact, the color read out as its
     // heat/recency/salience axes, the content id, ttl, author. Minted engine-side (bake_capillaries.py),
     // rendered here. Provenance is the seam made uniform: which substrate array fed this slot.
+    // Semantic key/value block: a real <dl> of raw substrate fields. One place so every backstage panel
+    // (track/routine identity, the token) renders its fields the same correct way. [[k,v],...] -> dl.
+    function renderFields(pairs) {
+        var dl = document.createElement('dl');
+        dl.className = 'pipeline-fields';
+        for (var i = 0; i < pairs.length; i++) {
+            var dt = document.createElement('dt'); dt.textContent = pairs[i][0];
+            var dd = document.createElement('dd');
+            var v = pairs[i][1];
+            dd.textContent = (v === null || v === undefined || v === '') ? '—' : String(v);
+            dl.appendChild(dt); dl.appendChild(dd);
+        }
+        return dl;
+    }
+    // The token, as a <figure>: provenance is the <figcaption>, the fields are a <dl>. Backstage-only
+    // (the onstage hide-rule on .pipeline-token still applies); reads as a complete, labeled record.
     function renderTokenCard(tok, provenance) {
-        var card = document.createElement('div');
-        card.className = 'pipeline-token';
+        var fig = document.createElement('figure');
+        fig.className = 'pipeline-token';
+        var cap = document.createElement('figcaption');
+        cap.className = 'pipeline-token__prov';
+        cap.textContent = '‹ ' + provenance + ' ›';
+        fig.appendChild(cap);
         var ax = tok.axes || {};
-        var prov = document.createElement('span');
-        prov.className = 'pipeline-token__prov';
-        prov.textContent = '‹ ' + provenance + ' ›';
-        var line = document.createElement('code');
-        line.textContent = tok.kind + ' · "' + tok.body + '"   '
-            + tok.value + ' = heat ' + ax.heat + ' · recency ' + ax.recency
-            + ' · salience ' + ax.salience
-            + '   id ' + String(tok.id || '').slice(0, 8) + '…'
-            + '   ttl ' + (tok.ttl === null ? 'salted' : tok.ttl)
-            + '   ' + tok.author;
-        card.appendChild(prov);
-        card.appendChild(line);
-        return card;
+        fig.appendChild(renderFields([
+            ['kind', tok.kind],
+            ['body', tok.body],
+            ['value', tok.value],
+            ['heat', ax.heat], ['recency', ax.recency], ['salience', ax.salience],
+            ['id', String(tok.id || '').slice(0, 8) + '…'],
+            ['ttl', (tok.ttl === null ? 'salted' : tok.ttl)],
+            ['author', tok.author]
+        ]));
+        return fig;
     }
 
     function renderCapStack(note) {
@@ -1189,13 +1208,7 @@
         nameDisp.textContent = r.name;
         nameEl.appendChild(nameDisp);
         li.setAttribute('data-routine-name', r.name);
-        var semantic = document.createElement('span');
-        semantic.className = 'semantic-only text-tertiary font-sm';
-        semantic.textContent = '— id: ' + r.id + ', hex: ' + (r.hex || '')
-            + ', today: ' + (r.today_state || '(none)')
-            + ', done ' + r.done_count + '/committed ' + r.committed_count
-            + '/potential ' + r.potential_count;
-        nameEl.appendChild(semantic);
+        // raw identity moves OUT of the name into a semantic <dl> on the panel below (see li build)
 
         var dotsContainer = row.querySelector('[data-routine-dots]');
         var days = r.days || [];
@@ -1221,6 +1234,10 @@
 
         li.appendChild(row);
 
+        var rfields = renderFields([['id', r.id], ['hex', r.hex], ['today', r.today_state || '(none)'],
+            ['done', r.done_count], ['committed', r.committed_count], ['potential', r.potential_count]]);
+        rfields.classList.add('semantic-only');                 // raw identity, backstage-only
+        li.appendChild(rfields);
         if (r.token) li.appendChild(renderTokenCard(r.token, 'substrate.json · routines'));
 
         // Notes panel

@@ -9,7 +9,7 @@
          revalidated). Keep in step with index.html; bump on every deploy.
          Read it in the console with  MAESTRO_JS.version -->
     <script>
-      window.MAESTRO_JS = { version: "v0.6.75", built: "2026-12-22", view: "pipeline" };
+      window.MAESTRO_JS = { version: "v0.6.76", built: "2026-12-22", view: "pipeline" };
       console.log(
         "%c maestro-js " + window.MAESTRO_JS.version +
         " %c pipeline · " + window.MAESTRO_JS.built + " ",
@@ -72,6 +72,43 @@
             font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
             margin-top: 0.1rem;
             margin-inline-start: 1rem;
+        }
+        body.substrate .semantic-only:empty { display: none; }   /* a now-unused row span -> no empty block */
+
+        /* --- backstage semantics: raw fields as a <dl>, the token <figure>, white header, the main input --- */
+        body.substrate .pipeline-fields {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 0.05rem 0.6rem;
+            margin: 0.15rem 0 0.25rem 1rem;
+            font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+            font-size: 0.62rem;
+            opacity: 0.85;
+        }
+        body.substrate .pipeline-fields dt { color: #888; text-align: right; }
+        body.substrate .pipeline-fields dd { margin: 0; color: #222; overflow-wrap: anywhere; }
+        body.substrate .pipeline-token { margin-inline-start: 1rem; }
+        body.substrate .pipeline-token figcaption.pipeline-token__prov { margin-bottom: 0.15rem; }
+
+        /* white header band in the unstyled view (dark theme is off) */
+        body.substrate .pipeline-heartbeat { background: #fff; border-bottom-color: #ddd; color: #222; }
+        body.substrate .pipeline-heartbeat .pph-status__sub { color: #777; }
+
+        /* the today block is the PAGE'S MAIN INPUT in backstage: a clear bordered panel + a prominent field */
+        body.substrate .pipeline-today__main-input {
+            margin-top: 0.6rem;
+            padding: 0.75rem;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            background: rgba(0, 0, 0, 0.02);
+        }
+        body.substrate .pipeline-today__main-input .pipeline-notes__form { margin-top: 0.4rem; display: flex; align-items: center; gap: 0.4rem; }
+        body.substrate .pipeline-today__main-input .pipeline-notes__input {
+            flex: 1 1 auto;
+            font-size: 1rem;
+            padding: 0.5rem 0.65rem;
+            border: 1px solid #bbb;
+            border-radius: 5px;
         }
         .slot-description { display: none; }
         body.substrate .slot-description {
@@ -552,29 +589,26 @@
                                 aria-label="Toggle Today section visibility in onstage">&#9733;</button>
                     </h1>
                     <p class="pipeline-today__ambient" data-ambient-line></p>
-                    <div class="slot-description">
-                        <strong>ambient line slot</strong> &mdash; C2D2 narration. Seeded
-                        with today's date, weather, active projects + touch depth,
-                        band counts. In the maestro-js this slot reads from
-                        <code>substrate.json</code> and is static for the synthetic week.
-                    </div>
+                    <p class="slot-description">
+                        <strong>ambient</strong> &mdash; the surface's generated narration (date, weather, active tracks). Read-only.
+                    </p>
 
-                    <div class="pipeline-notes pipeline-today__date-notes"
-                         data-node-type="date"
-                         data-node-id=""
-                         aria-label="Notes for today (substrate)">
-                        <p class="slot-description" style="display: block; margin-bottom: 0.25rem;">
-                            <strong>date note</strong> &mdash; substrate-only. Notes attached
-                            to today's surface.
+                    <section class="pipeline-notes pipeline-today__date-notes pipeline-today__main-input"
+                             data-node-type="date"
+                             data-node-id=""
+                             aria-label="Today's notes — the main input for this page">
+                        <p class="slot-description">
+                            <strong>Today's notes</strong> &mdash; the main input for this page. What you add here is
+                            attached to today's surface and read by the model.
                         </p>
                         <ul class="pipeline-notes__list" data-notes-list></ul>
                         <form class="pipeline-notes__form" data-notes-form>
                             <span class="pipeline-notes__bullet" aria-hidden="true">+</span>
                             <input type="text" name="body" class="pipeline-notes__input"
-                                   placeholder="note for today"
+                                   placeholder="add a note for today…"
                                    aria-label="New note for today" required>
                         </form>
-                    </div>
+                    </section>
                 </div>
                 <div class="pipeline-today__right">
                     <aside class="pipeline-today__weather" aria-label="Today's weather" data-today-weather hidden>
@@ -728,7 +762,7 @@
     <script src="./static/js/takes.js?v=v0.6.9" defer></script>
     <!-- Re-anchors the synthetic week to today; defer keeps it before pipeline.js. -->
     <script src="./static/js/substrate-date.js?v=v0.6.9" defer></script>
-    <script src="./static/js/pipeline.js?v=v0.6.75" defer></script>
+    <script src="./static/js/pipeline.js?v=v0.6.76" defer></script>
     <!-- Hover/press/slider sound FX for the whole surface (dumb WebAudio, no deps). -->
     <script src="./static/js/pipeline-sound.js?v=v0.6.23" defer></script>
     <!-- This surface's app identity: the node records it on the cap, the terminal lights the matching connector. -->
