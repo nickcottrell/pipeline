@@ -1088,14 +1088,25 @@
 /* Narrow (the mobile-sized paired window): the header STACKS instead of crushing the
    heading into a one-character column. Title takes the full width on top; weather + Push
    drop to a row beneath it. */
-/* --jumbled (tablet / portrait, 52rem): the sparkline column is what crushes the track names, so DROP
-   it here and collapse the grid to dot | name | slider | actions -- names get their room back. Narrow
-   (34rem) goes further and stacks. Two purposeful breakpoints; no scattered magic numbers. */
+/* --jumbled (tablet / portrait, 52rem): BOTH the track sparkline column and the routine 7-day grid are
+   space-hogs that crush the names here, so drop them. The track NAME grows (minmax 5rem..1fr) and pushes
+   the fixed-width dial + actions to the right; the routine week COLLAPSES to a today-dot + count chip
+   (tap to expand). Narrow (34rem) goes further and stacks the dial. Two purposeful breakpoints. */
 @media (max-width: 52rem) {
+    /* tracks: drop the sparkline; the name extends as far as it can, dial + actions pinned right */
     .pipeline-track__sparkline-slot,
     .pipeline-track__header-row,
     .pipeline-track__sparkline-header { display: none; }
-    .pipeline-track__row { grid-template-columns: auto minmax(0, 1fr) minmax(6rem, 16rem) auto; }
+    .pipeline-track__row { grid-template-columns: auto minmax(5rem, 1fr) 7rem auto; }
+    /* routines: collapse to the chip. flex so the name grows and pushes chip + actions to the right. */
+    .pipeline-routine--header { display: none; }
+    .pipeline-routine__row { display: flex; align-items: center; gap: var(--space-sm, 0.5rem); }
+    .pipeline-routine__name { flex: 1 1 auto; min-width: 5rem; }
+    .pipeline-routine__dots { display: none; }
+    .pipeline-routine__chip { display: inline-flex; flex: 0 0 auto; order: 1; }
+    .pipeline-routine__actions { flex: 0 0 auto; order: 2; }
+    .pipeline-routine.is-expanded .pipeline-routine__dots { display: grid; flex: 1 1 100%; order: 3; }
+    .pipeline-routine.is-expanded .pipeline-routine__chip { opacity: 0.55; }
 }
 
 @media (max-width: 34rem) {
@@ -1113,29 +1124,21 @@
     .pipeline-today__weather {
         align-self: auto;
     }
-    /* Tracks + routines stack at narrow: controls drop to their own full-width line. */
-    .pipeline-track__row,
-    .pipeline-routine__row {
+    /* tracks STACK: the dial drops to its own full-width line under the name (routines already collapsed
+       to the chip at 52rem). */
+    .pipeline-track__row {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: var(--space-sm, 0.5rem);
     }
-    .pipeline-track__name,
-    .pipeline-routine__name {
+    .pipeline-track__name {
         flex: 1 1 8rem;
         min-width: 0;
     }
     .pipeline-track__slider {
         flex: 1 1 100%;
     }
-    /* Routine week COLLAPSES to a today-dot + count chip (tap to expand). The shared day-head strip
-       and the per-row 7-dot grid hide; the chip shows. An expanded row swaps them back. */
-    .pipeline-routine--header { display: none; }
-    .pipeline-routine__dots { display: none; }
-    .pipeline-routine__chip { display: inline-flex; }
-    .pipeline-routine.is-expanded .pipeline-routine__dots { display: grid; flex: 1 1 100%; }
-    .pipeline-routine.is-expanded .pipeline-routine__chip { opacity: 0.55; }
     .pipeline-plan__grid {
         grid-template-columns: 1fr;   /* the three plan buttons stack */
     }
