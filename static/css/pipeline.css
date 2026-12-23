@@ -17,9 +17,15 @@
 
 .pipeline-layout__main {
     max-width: 52rem;
+    min-width: 20rem;               /* AN ACTUAL MIN WIDTH -- below this the window scrolls; it never crushes further */
     margin-inline: auto;
     padding: var(--space-lg, 1.25rem);
     text-wrap: pretty;
+    /* Respond to the CONTENT width, not the window. The content is capped at 52rem and centered, so
+       viewport media queries never matched it on a wide window (the real "not showing changes" bug).
+       Container queries below watch THIS box, so the reflow fires when the content actually narrows. */
+    container-type: inline-size;
+    container-name: board;
 }
 
 /* --- shared row layout: stripe | body | meta --- */
@@ -1092,7 +1098,7 @@
    space-hogs that crush the names here, so drop them. The track NAME grows (minmax 5rem..1fr) and pushes
    the fixed-width dial + actions to the right; the routine week COLLAPSES to a today-dot + count chip
    (tap to expand). Narrow (34rem) goes further and stacks the dial. Two purposeful breakpoints. */
-@media (max-width: 52rem) {
+@container board (max-width: 46rem) {
     /* tracks: drop the sparkline; the name extends as far as it can, dial + actions pinned right */
     .pipeline-track__sparkline-slot,
     .pipeline-track__header-row,
@@ -1109,7 +1115,7 @@
     .pipeline-routine.is-expanded .pipeline-routine__chip { opacity: 0.55; }
 }
 
-@media (max-width: 34rem) {
+@container board (max-width: 32rem) {
     .pipeline-today__header {
         flex-direction: column;
         align-items: stretch;
