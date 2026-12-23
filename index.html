@@ -9,7 +9,7 @@
          revalidated). Keep in step with index.html; bump on every deploy.
          Read it in the console with  MAESTRO_JS.version -->
     <script>
-      window.MAESTRO_JS = { version: "v0.6.73", built: "2026-12-22", view: "pipeline" };
+      window.MAESTRO_JS = { version: "v0.6.74", built: "2026-12-22", view: "pipeline" };
       console.log(
         "%c maestro-js " + window.MAESTRO_JS.version +
         " %c pipeline · " + window.MAESTRO_JS.built + " ",
@@ -32,7 +32,7 @@
     <script src="./static/js/spectra-theme-loader.js?v=v0.6.9"></script>
 
     <!-- Pipeline layout-only CSS: positioning + substrate-hide rules. -->
-    <link id="pipelineStyle" rel="stylesheet" href="./static/css/pipeline.css?v=v0.6.73">
+    <link id="pipelineStyle" rel="stylesheet" href="./static/css/pipeline.css?v=v0.6.74">
 
     <!-- Substrate mode CSS, lifted verbatim from the live layout.html so
          the substrate-toggle on the dock keeps working in the demo. -->
@@ -727,14 +727,8 @@
 
     </main>
 
-    <footer class="pipeline-layout__footer p-md text-center">
-        <small class="text-secondary font-sm" data-window-meta></small>
-        <small class="pipeline-layout__credit text-tertiary font-sm">
-            This is a private demo. All rights reserved. Made by Brand Magical.
-        </small>
-    </footer>
-
-    <!-- Substrate / display toggle dock. Lifted from layout.html. -->
+    <!-- Substrate / display toggle dock. Lifted from layout.html. Desktop: floats bottom-left (inline
+         position: fixed). Mobile: the @media rule below drops it to static + centered here, above the footer. -->
     <div class="pipeline-style-dock flex items-center gap-sm bg-surface radius-full shadow-md"
          style="position: fixed; bottom: 1rem; left: 1rem; z-index: 999;
                 padding: var(--space-sm, 0.5rem) var(--space-md, 0.75rem);">
@@ -743,6 +737,13 @@
             <span class="toggle__track"><span class="toggle__thumb"></span></span>
         </label>
     </div>
+
+    <footer class="pipeline-layout__footer p-md text-center">
+        <small class="text-secondary font-sm" data-window-meta></small>
+        <small class="pipeline-layout__credit text-tertiary font-sm">
+            This is a private demo. All rights reserved. Made by Brand Magical.
+        </small>
+    </footer>
 
     <!-- Take primitive (window.MaestroTakes) — Push mints a snapshot here. -->
     <script src="./static/js/takes.js?v=v0.6.9" defer></script>

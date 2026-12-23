@@ -24,6 +24,20 @@
     gap: var(--space-xxs, 0.2rem);
 }
 
+/* Mobile: the style-toggle dock stops floating (overriding its inline position:fixed) and sits centered,
+   in normal flow, just above the footer. Viewport @media (the dock lives outside the content container).
+   ~36rem viewport matches the ~34rem content breakpoint the rest of the mobile layout uses. */
+@media (max-width: 36rem) {
+    .pipeline-style-dock {
+        position: static !important;
+        bottom: auto !important;
+        left: auto !important;
+        margin: var(--space-md, 1rem) auto;
+        justify-content: center;
+        width: fit-content;
+    }
+}
+
 .pipeline-layout__main {
     max-width: 52rem;
     min-width: 20rem;               /* AN ACTUAL MIN WIDTH -- below this the window scrolls; it never crushes further */
@@ -1119,7 +1133,7 @@
     .pipeline-track__header-row,
     .pipeline-track__sparkline-header { display: none; }
     .pipeline-track .pipeline-track__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm, 0.5rem); min-height: 2.75rem; }
-    .pipeline-layout__main .pipeline-tracks { gap: 1rem; }   /* more breathing room between the stacked (2-line) track rows */
+    .pipeline-layout__main .pipeline-tracks { gap: 2rem; }   /* generous air between the stacked (2-line) track rows */
     .pipeline-track__name { flex: 1 1 8rem; min-width: 0; order: 0; }
     .pipeline-track__row .pipeline-row__actions { order: 1; margin-inline-start: auto; }
     .pipeline-track__slider { flex: 1 1 100%; order: 2; }
@@ -1139,11 +1153,12 @@
         min-height: 2.75rem;
     }
     .pipeline-routine__row > .pipeline-routine__color-dot { display: none; }
-    .pipeline-routine__name { grid-column: 1; min-width: 0; }
+    /* grid-row: 1 on every cell FORCES the whole routine onto one centered line (nothing can drop below) */
+    .pipeline-routine__name { grid-column: 1; grid-row: 1; min-width: 0; }
     .pipeline-routine .pipeline-routine__dots { display: none; }
-    .pipeline-routine__chip { display: inline-flex; justify-content: center; grid-column: 2; }
-    .pipeline-routine__frac { display: inline-flex; justify-content: center; grid-column: 3; font-variant-numeric: tabular-nums; color: var(--text-secondary, inherit); }
-    .pipeline-routine__actions { grid-column: 4; justify-content: flex-end; }
+    .pipeline-routine__chip { display: inline-flex; justify-content: center; grid-column: 2; grid-row: 1; }
+    .pipeline-routine__frac { display: inline-flex; justify-content: center; grid-column: 3; grid-row: 1; font-variant-numeric: tabular-nums; color: var(--text-secondary, inherit); }
+    .pipeline-routine__actions { grid-column: 4; grid-row: 1; justify-content: flex-end; }
     .pipeline-routine--header { display: block; }
     .pipeline-routine--header .pipeline-routine__color-dot,
     .pipeline-routine--header .pipeline-routine__dots,
