@@ -2427,7 +2427,9 @@
     // (It will move under the pairing UI / heartbeat header later; for now, just hide it off-pair.)
     function updatePushVisibility() {
         var btn = document.querySelector('[data-role="snapshot-push"]');
-        if (btn) btn.hidden = !_live();
+        if (!btn) return;
+        btn.hidden = false;         // stays in the band at all times
+        btn.disabled = !_live();    // inactive until paired -- nothing to push to
     }
     function wireSnapshotPush() {
         var btn = document.querySelector('[data-role="snapshot-push"]');

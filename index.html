@@ -9,7 +9,7 @@
          revalidated). Keep in step with index.html; bump on every deploy.
          Read it in the console with  MAESTRO_JS.version -->
     <script>
-      window.MAESTRO_JS = { version: "v0.6.88", built: "2026-12-23", view: "pipeline" };
+      window.MAESTRO_JS = { version: "v0.6.89", built: "2026-12-23", view: "pipeline" };
       console.log(
         "%c maestro-js " + window.MAESTRO_JS.version +
         " %c pipeline · " + window.MAESTRO_JS.built + " ",
@@ -32,7 +32,7 @@
     <script src="./static/js/spectra-theme-loader.js?v=v0.6.9"></script>
 
     <!-- Pipeline layout-only CSS: positioning + substrate-hide rules. -->
-    <link id="pipelineStyle" rel="stylesheet" href="./static/css/pipeline.css?v=v0.6.88">
+    <link id="pipelineStyle" rel="stylesheet" href="./static/css/pipeline.css?v=v0.6.89">
 
     <!-- Substrate mode CSS, lifted verbatim from the live layout.html so
          the substrate-toggle on the dock keeps working in the demo. -->
@@ -281,6 +281,7 @@
         #pipeline-heartbeat #cuepair-pill.paired { color: var(--success, #157a52); background: var(--success-tint, rgba(21, 122, 82, 0.12)); border-color: var(--success, #9adcbd); }
         #pipeline-heartbeat #cuepair-pill.unpaired { color: var(--primary, #2f55a8); background: var(--primary-tint, rgba(47, 85, 168, 0.10)); border-color: var(--primary, #aec4ee); }
         #pipeline-heartbeat .pipeline-today__push { margin: 0; flex: 0 0 auto; align-self: center; order: 2; }
+        #pipeline-heartbeat .pipeline-today__push:disabled { opacity: 0.4; cursor: not-allowed; }   /* inactive until paired */
         .pph-status__short { display: none; }   /* the abbreviated status ("HB") -- shown only at --narrow */
         /* header at --narrow (phone, 34rem): tighten, shrink the dial, drop the sub-line, abbreviate status */
         @media (max-width: 34rem) {
@@ -633,6 +634,7 @@
                     <button class="btn btn--primary pipeline-today__push"
                             type="button"
                             data-role="snapshot-push"
+                            disabled
                             title="Snapshot the full surface (projects, routines, sliders) so cue-vox sees the same picture">Push</button>
                 </div>
             </div>
@@ -776,7 +778,7 @@
     <script src="./static/js/takes.js?v=v0.6.9" defer></script>
     <!-- Re-anchors the synthetic week to today; defer keeps it before pipeline.js. -->
     <script src="./static/js/substrate-date.js?v=v0.6.9" defer></script>
-    <script src="./static/js/pipeline.js?v=v0.6.87" defer></script>
+    <script src="./static/js/pipeline.js?v=v0.6.89" defer></script>
     <!-- Hover/press/slider sound FX for the whole surface (dumb WebAudio, no deps). -->
     <script src="./static/js/pipeline-sound.js?v=v0.6.23" defer></script>
     <!-- This surface's app identity: the node records it on the cap, the terminal lights the matching connector. -->

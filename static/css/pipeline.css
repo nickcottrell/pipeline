@@ -1360,24 +1360,28 @@ body.substrate .pipeline-routine__name {
 }
 
 /* --- SCREEN TAKEOVER: one full-screen overlay (delete-confirm / add-note) ---
-   A spatial layer floating forward; the surface behind it recedes under blur. */
+   Same UI as the wave (#cue-wave): a dark-tinted, blurred full-screen layer,
+   hero glyph + fat headline. Header stays above it (z 1100), never blurs. */
 
 #pipeline-takeover {
     position: fixed;
     inset: 0;
     z-index: 1000;
     display: none;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: var(--space-lg, 1.5rem);
-    background: color-mix(in srgb, var(--surface, #111) 72%, transparent);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    text-align: center;
+    padding: 24px;
+    background: rgba(10, 12, 16, 0.92);   /* the wave's dark tint */
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #eaf0f6;
 }
 
 #pipeline-takeover.show {
     display: flex;
-    animation: pipeline-takeover-in 160ms ease;
+    animation: pipeline-takeover-in 400ms ease;
 }
 
 @keyframes pipeline-takeover-in {
@@ -1386,47 +1390,49 @@ body.substrate .pipeline-routine__name {
 }
 
 .pipeline-takeover__panel {
-    /* no card -- the content floats directly on the blurred surface */
+    /* no card -- content floats directly on the blurred surface, like the wave */
     width: 100%;
-    max-width: 28rem;
+    max-width: 34ch;
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
-    gap: var(--space-sm, 0.75rem);
     background: transparent;
     box-shadow: none;
     border: 0;
 }
 
 .pipeline-takeover__glyph {
-    font-size: 4rem;
+    font-size: 92px;
     line-height: 1;
 }
 
 .pipeline-takeover__title {
-    margin: 0;
-    font-size: var(--text-xl, 1.5rem);
-    color: var(--text-primary, inherit);
+    margin: 20px 0 0;
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: inherit;
 }
 
 .pipeline-takeover__sub {
-    margin: 0;
-    color: var(--text-secondary, inherit);
-    opacity: 0.8;
+    margin: 12px 0 0;
+    font-size: 16px;
+    opacity: 0.68;
+    color: inherit;
 }
 
 .pipeline-takeover__field {
     width: 100%;
-    margin-top: var(--space-xs, 0.25rem);
-    padding: var(--space-sm, 0.75rem);
-    font-size: var(--text-lg, 1.25rem);
+    margin-top: 20px;
+    padding: 12px;
+    font-size: 18px;
     font-family: inherit;
     line-height: 1.4;
-    color: var(--text-primary, inherit);
-    background: var(--surface-2, rgba(255, 255, 255, 0.05));
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.15));
-    border-radius: var(--radius-sm, 0.25rem);
+    color: #eaf0f6;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 6px;
     resize: vertical;
 }
 
@@ -1436,30 +1442,32 @@ body.substrate .pipeline-routine__name {
 
 .pipeline-takeover__actions {
     display: flex;
-    gap: var(--space-sm, 0.75rem);
-    margin-top: var(--space-sm, 0.75rem);
+    gap: 12px;
+    margin-top: 20px;
 }
 
 .pipeline-takeover__cancel,
 .pipeline-takeover__confirm {
     appearance: none;
     cursor: pointer;
-    padding: var(--space-xs, 0.4rem) var(--space-lg, 1.25rem);
-    font-size: var(--text-md, 1rem);
+    padding: 10px 22px;
+    font-size: 16px;
+    font-weight: 700;
     font-family: inherit;
-    border-radius: var(--radius-sm, 0.25rem);
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.2));
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
 }
 
 .pipeline-takeover__cancel {
     background: transparent;
-    color: var(--text-secondary, inherit);
+    color: #eaf0f6;
+    opacity: 0.68;
 }
 
 .pipeline-takeover__confirm {
-    background: var(--primary, #4a9);
-    border-color: var(--primary, #4a9);
-    color: var(--on-primary, #fff);
+    background: #eaf0f6;
+    border-color: #eaf0f6;
+    color: #0a0c10;
 }
 
 .pipeline-takeover__confirm.is-danger {
