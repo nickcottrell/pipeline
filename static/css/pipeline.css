@@ -1095,97 +1095,54 @@
 /* Narrow (the mobile-sized paired window): the header STACKS instead of crushing the
    heading into a one-character column. Title takes the full width on top; weather + Push
    drop to a row beneath it. */
-/* --jumbled (tablet / portrait, 52rem): BOTH the track sparkline column and the routine 7-day grid are
-   space-hogs that crush the names here, so drop them. The track NAME grows (minmax 5rem..1fr) and pushes
-   the fixed-width dial + actions to the right; the routine week COLLAPSES to a today-dot + count chip
-   (tap to expand). Narrow (34rem) goes further and stacks the dial. Two purposeful breakpoints. */
-@container board (max-width: 46rem) {
-    /* tracks: drop the sparkline; the name extends as far as it can, dial + actions pinned right */
+/* ONE breakpoint: full desktop layout above, full mobile below -- no middle state. Container-query on the
+   content box (.pipeline-layout__main), so it keys off the actual content width, not the window. */
+@container board (max-width: 44rem) {
+    /* today header: stack (date / ambient / weather) */
+    .pipeline-today__header { flex-direction: column; align-items: stretch; }
+    .pipeline-today__right { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; }
+    .pipeline-today__push, .pipeline-today__weather { align-self: auto; }
+
+    /* tracks: drop the sparkline and STACK -- name + actions on the title line, dial full-width below, fat
+       knob, no identity dot. (double-class selectors out-specify the inline base grid.) */
     .pipeline-track__sparkline-slot,
     .pipeline-track__header-row,
     .pipeline-track__sparkline-header { display: none; }
-    /* NB: double-class selectors (.pipeline-track .pipeline-track__row) to out-specify the duplicate base
-       grids in index.html's inline <style>, which loads after pipeline.css and would otherwise win. */
-    .pipeline-track .pipeline-track__row { grid-template-columns: auto minmax(5rem, 1fr) 7rem auto; }
-    /* routines COLLAPSE to: name | today-dot | fraction | actions, with ONE centered "today" header over
-       the dot column. Fixed dot/fraction columns so they line up across rows. */
+    .pipeline-track .pipeline-track__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm, 0.5rem); min-height: 2.75rem; }
+    .pipeline-track__name { flex: 1 1 8rem; min-width: 0; order: 0; }
+    .pipeline-track__row .pipeline-row__actions { order: 1; margin-inline-start: auto; }
+    .pipeline-track__slider { flex: 1 1 100%; order: 2; }
+    .pipeline-track__input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; }
+    .pipeline-track__input::-moz-range-thumb { width: 1.6rem; height: 1.6rem; border-radius: 50%; }
+    .pipeline-track__row > .pipeline-track__dot { display: none; }
+
+    /* routines: collapse to name | today-dot | fraction | actions, ONE centered "today" header, fat dots */
     .pipeline-routine .pipeline-routine__row {
         display: grid;
         grid-template-columns: minmax(0, 1fr) 2.4rem 2.6rem auto;
         align-items: center;
         gap: var(--space-sm, 0.5rem);
+        min-height: 2.75rem;
     }
-    .pipeline-routine__row > .pipeline-routine__color-dot { display: none; }   /* no identity dot in narrow mode */
+    .pipeline-routine__row > .pipeline-routine__color-dot { display: none; }
     .pipeline-routine__name { grid-column: 1; min-width: 0; }
-    .pipeline-routine .pipeline-routine__dots { display: none; }               /* the week (tap the dot to expand) */
+    .pipeline-routine .pipeline-routine__dots { display: none; }
     .pipeline-routine__chip { display: inline-flex; justify-content: center; grid-column: 2; }
     .pipeline-routine__frac { display: inline-flex; justify-content: center; grid-column: 3; font-variant-numeric: tabular-nums; color: var(--text-secondary, inherit); }
     .pipeline-routine__actions { grid-column: 4; justify-content: flex-end; }
-    /* the single "today" header: hide the 7 weekday heads, show one centered label over the dot column */
     .pipeline-routine--header { display: block; }
     .pipeline-routine--header .pipeline-routine__color-dot,
     .pipeline-routine--header .pipeline-routine__dots,
     .pipeline-routine--header .pipeline-routine__actions { display: none; }
-    .pipeline-routine__today-head {
-        display: block; grid-column: 2; text-align: center;
-        font-size: var(--font-size-xxs, 0.65rem); text-transform: uppercase; letter-spacing: 0.08em;
-        color: var(--text-tertiary, inherit);
-    }
+    .pipeline-routine__today-head { display: block; grid-column: 2; text-align: center; font-size: var(--font-size-xxs, 0.65rem); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-tertiary, inherit); }
     .pipeline-routine.is-expanded .pipeline-routine__dots { display: grid; grid-column: 1 / -1; }
     .pipeline-routine.is-expanded .pipeline-routine__chip { opacity: 0.55; }
-    /* a min-height floor so rows aren't crowded */
-    .pipeline-track__row,
-    .pipeline-routine__row { min-height: 2.75rem; }
-}
-
-@container board (max-width: 32rem) {
-    .pipeline-today__header {
-        flex-direction: column;
-        align-items: stretch;
-    }
-    .pipeline-today__right {
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-        width: 100%;
-    }
-    .pipeline-today__push,
-    .pipeline-today__weather {
-        align-self: auto;
-    }
-    /* tracks STACK: the dial drops to its own full-width line under the name (routines already collapsed
-       to the chip at 46rem). Double-class to out-specify the inline base grid. */
-    .pipeline-track .pipeline-track__row {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--space-sm, 0.5rem);
-    }
-    .pipeline-track__name {
-        flex: 1 1 8rem;
-        min-width: 0;
-    }
-    .pipeline-track__slider {
-        flex: 1 1 100%;
-        order: 2;                       /* the dial drops to its own line, under name + actions */
-    }
-    /* edit/trash ride UP onto the title line, floated hard right */
-    .pipeline-track__row .pipeline-row__actions { order: 1; margin-inline-start: auto; }
-    /* fatter slider knob for touch -- >=50% larger than the default */
-    .pipeline-track__input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; }
-    .pipeline-track__input::-moz-range-thumb { width: 1.6rem; height: 1.6rem; border-radius: 50%; }
-    /* routine dots get the knob size here too -- narrowest only, parallel to the track knob */
     .pipeline-routine__dot { width: 1.9rem; height: 1.9rem; }
     .pipeline-routine__dot-inner { width: 1.6rem; height: 1.6rem; }
-    /* narrowest: drop the identity/drag dot next to the title -- hand the name that space */
-    .pipeline-track__row > .pipeline-track__dot,
-    .pipeline-routine__row > .pipeline-routine__color-dot {
-        display: none;
-    }
-    .pipeline-plan__grid {
-        grid-template-columns: 1fr;   /* the three plan buttons stack */
-    }
-    .pipeline-query__slot { flex: 1 1 100%; }   /* query slots stack full-width */
+
+    /* plan + query stack */
+    .pipeline-plan__grid { grid-template-columns: 1fr; }
+    .pipeline-query__slot { flex: 1 1 100%; }
     .pipeline-query__run { margin-inline-start: 0; width: 100%; }
 }
 
