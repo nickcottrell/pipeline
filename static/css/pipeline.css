@@ -248,6 +248,11 @@
     opacity: 1;
 }
 
+/* PARKED: the per-item edit/delete (pencil/trash) interactions are hidden while we work out the
+   real line-item behaviors. Remove this block to bring them back. */
+[data-track-edit], [data-track-delete],
+[data-routine-edit], [data-routine-delete] { display: none; }
+
 /* --- routines: cadence node type ---
    Each routine is a row with seven triple-state dots, one per weekday.
    Layout-only here; colors come from Haberdash tokens so themed/unstyled
@@ -1132,10 +1137,16 @@
 /* ONE breakpoint: full desktop layout above, full mobile below -- no middle state. Container-query on the
    content box (.pipeline-layout__main), so it keys off the actual content width, not the window. */
 @container board (max-width: 34rem) {
-    /* today header: stack (date / ambient / weather) */
-    .pipeline-today__header { flex-direction: column; align-items: stretch; }
-    .pipeline-today__right { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; }
-    .pipeline-today__push, .pipeline-today__weather { align-self: auto; }
+    /* today header STACKS with a divider line (.pipeline-layout__main prefix out-specifies the inline
+       two-column layout, which otherwise crushes the title into a sliver). */
+    .pipeline-layout__main .pipeline-today__header { flex-direction: column; align-items: stretch; }
+    .pipeline-layout__main .pipeline-today__right {
+        max-width: none; width: 100%;
+        flex-direction: row; align-items: center; justify-content: flex-start; text-align: left;
+        border-top: 1px solid var(--border-light, rgba(255, 255, 255, 0.12));
+        margin-top: var(--space-sm, 0.5rem); padding-top: var(--space-sm, 0.5rem);
+    }
+    .pipeline-layout__main .pipeline-today__weather { justify-content: flex-start; }
 
     /* tracks: drop the sparkline and STACK -- name + actions on the title line, dial full-width below, fat
        knob, no identity dot. (double-class selectors out-specify the inline base grid.) */
@@ -1157,7 +1168,7 @@
        on one line. */
     .pipeline-routine .pipeline-routine__row {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 2.4rem 3rem 4.5rem;
+        grid-template-columns: minmax(0, 1fr) 2.4rem 3rem auto;   /* actions col collapses now the buttons are parked */
         align-items: center;
         gap: var(--space-sm, 0.5rem);
         min-height: 2.75rem;
