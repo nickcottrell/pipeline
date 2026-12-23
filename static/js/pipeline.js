@@ -828,11 +828,20 @@
     // fence: per answer, if it names a track the note doesn't name, it's blanked (never invents content).
     // Contract: window.CUE_MODELPASS(prompt, temp) -> Promise<string>, one answer per line, in field order.
     function buildFormPrompt(note) {
-        var fs = FIELD_SCHEMA.map(function (f, i) { return (i + 1) + '. ' + f.k + ' -- ' + f.desc; }).join('\n');
-        return 'Index this short work note so it can be FOUND AGAIN by search later. Use the note; for "tags" '
-            + 'you may add obvious related terms the note does not state (so searches with different words '
-            + 'still find it).\n\nNote: "' + String(note.body || '').trim() + '"\n\nFields:\n' + fs
-            + '\n\nValues (one per line, in the SAME order, no numbering):';
+        // Mid models ECHO a fill-in template ("Fields:\n1...\nValues:") instead of filling it -- the
+        // reply comes back as the schema, not values. So we DON'T hand it a template: crisp instruction,
+        // then ONE worked example of the exact output (values only, one per line, in order), then the
+        // note. The example is what stops the echo -- the model copies the shape it just saw.
+        return 'Label this work note so a search can find it later. Reply with EXACTLY three lines -- one '
+            + 'value per line, in this order, nothing else (no labels, no numbers, no blank lines):\n'
+            + 'line 1 = the gist (the essence, a few words)\n'
+            + 'line 2 = tags (3-5 search terms, comma-separated; add obvious related terms the note does not state)\n'
+            + 'line 3 = why it matters (worth keeping, a few words)\n\n'
+            + 'Example note: "call Dana re Q3 budget"\n'
+            + 'Q3 budget call with Dana\n'
+            + 'Dana, Q3, budget, finance, planning, call\n'
+            + 'lines up the Q3 financial plan\n\n'
+            + 'Now do the same for this note:\n"' + String(note.body || '').trim() + '"';
     }
     function _cleanAnswer(line) { return String(line || '').replace(/^[\s\-*\d.)]+/, '').replace(/\s+/g, ' ').trim().slice(0, 80); }
     // The model often echoes the field label ("gist: X" / "tags -- Y"); strip it so the stored value is clean.
