@@ -412,7 +412,19 @@
     font-size: var(--font-size-sm, 0.8rem);
     white-space: nowrap;
 }
-.pipeline-routine__frac { display: none; }        /* the done/committed fraction -- shown only in narrow collapse */
+/* the done/committed fraction -- doubles as the week expander; shown only in narrow collapse */
+.pipeline-routine__frac {
+    display: none;
+    appearance: none;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    color: inherit;
+    font: inherit;
+}
+.pipeline-routine__frac-caret { opacity: 0.5; font-size: 0.85em; }
+.pipeline-routine.is-expanded .pipeline-routine__frac-caret { display: inline-block; transform: rotate(180deg); }
 .pipeline-routine__today-head { display: none; }  /* the single "today" column header -- shown only in narrow collapse */
 .pipeline-routine--dragging {
     opacity: 0.4;

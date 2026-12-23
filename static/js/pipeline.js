@@ -1218,21 +1218,32 @@
         for (var i = 0; i < days.length; i++) {
             dotsContainer.appendChild(renderRoutineDay(r, days[i]));
         }
-        // Narrow-collapse chip: today's dot + a done/committed count. CSS-hidden until --narrow (34rem);
-        // tapping it toggles .is-expanded to swap the full 7-day grid back in. Reuses the routine dot visuals.
+        // Narrow-collapse controls (CSS-hidden until --narrow 34rem):
+        //   chip = today's dot -- tapping CYCLES today's state, exactly like any dot in the full strip
+        //          (consistent metaphor; a dot toggles, it does not expand).
+        //   frac = the done/committed count AND the week expander -- tapping it swaps the 7-day grid in.
+        // The expand lives on the fraction, not the dot, so a tap on the dot never surprises with a sprite.
         var ts = r.today_state;
         var chipState = (ts === 'done' || ts === 'committed' || ts === 'potential') ? ts : '';
+        var todayIso = '';
+        for (var ti = 0; ti < days.length; ti++) { if (days[ti].is_today) { todayIso = days[ti].iso; break; } }
         var chip = document.createElement('button');
         chip.type = 'button';
-        chip.className = 'pipeline-routine__chip';
-        chip.setAttribute('data-routine-expand', '');
-        chip.setAttribute('aria-label', 'show the week for ' + r.name);
-        chip.innerHTML = '<span class="pipeline-routine__dot pipeline-routine__dot--today"'
-            + (chipState ? ' data-state="' + chipState + '"' : '') + '><span class="pipeline-routine__dot-inner"></span></span>';
-        var frac = document.createElement('span');
+        chip.className = 'pipeline-routine__chip pipeline-routine__dot pipeline-routine__dot--today';
+        chip.setAttribute('data-routine-dot', '');
+        chip.setAttribute('data-routine-id', r.id);
+        chip.setAttribute('data-date', todayIso);
+        chip.setAttribute('data-state', chipState);
+        chip.setAttribute('aria-label', 'toggle today for ' + r.name);
+        chip.innerHTML = '<span class="pipeline-routine__dot-inner" aria-hidden="true"></span>';
+        var frac = document.createElement('button');
+        frac.type = 'button';
         frac.className = 'pipeline-routine__frac';
-        frac.textContent = (r.done_count || 0) + '/' + (r.committed_count || 0);
-        row.appendChild(chip); row.appendChild(frac);   // narrow: dot (col 2, under the "today" header) + fraction (col 3)
+        frac.setAttribute('data-routine-expand', '');
+        frac.setAttribute('aria-label', 'show the week for ' + r.name);
+        frac.innerHTML = (r.done_count || 0) + '/' + (r.committed_count || 0)
+            + ' <span class="pipeline-routine__frac-caret" aria-hidden="true">&#x2304;</span>';
+        row.appendChild(chip); row.appendChild(frac);   // narrow: today-dot (col 2) + fraction/expander (col 3)
         if (_routineExpanded[r.id]) li.classList.add('is-expanded');
 
         li.appendChild(row);
@@ -2277,11 +2288,13 @@
     var ROUTINE_DOT_CYCLE = ['', 'potential', 'committed', 'done'];
 
     function syncRoutineDayCell(routineId, date, state_) {
-        var dot = document.querySelector(
+        // today has TWO dots in the narrow layout -- the collapsed chip and the full-strip cell -- so
+        // update every matching dot, not just the first, or they desync when one is tapped.
+        var dots = document.querySelectorAll(
             '[data-routine-dot][data-routine-id="' + routineId
             + '"][data-date="' + date + '"]'
         );
-        if (dot) dot.setAttribute('data-state', state_ || '');
+        for (var di = 0; di < dots.length; di++) dots[di].setAttribute('data-state', state_ || '');
         var sel = document.querySelector(
             '[data-routine-select][data-routine-id="' + routineId
             + '"][data-date="' + date + '"]'
